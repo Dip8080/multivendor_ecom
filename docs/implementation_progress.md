@@ -73,7 +73,7 @@
 
 ### Verification & Open Notes
 
-- **Tests (`flutter test`):** 31/31 tests pass across `test/widget_test.dart`, `test/features/auth/auth_models_and_datasource_test.dart`, `test/features/auth/auth_usecases_and_controllers_test.dart`, and `test/features/auth/auth_screens_widget_test.dart`.
+- **Tests (`flutter test`):** 40/40 tests pass across `test/widget_test.dart`, `test/core/network/auth_interceptor_test.dart`, `test/features/auth/auth_models_and_datasource_test.dart`, `test/features/auth/auth_usecases_and_controllers_test.dart`, `test/features/auth/auth_screens_widget_test.dart`, and `test/features/auth/auth_user_journeys_test.dart`.
 - **Visual Comparison:** Flutter screenshots at `402×874` with bundled `BricolageGrotesque` fonts were visually compared against Figma frames `36:272`, `36:307`, `36:344`, and `36:370`.
 - **Unresolved / Design Notes:**
   1. `ResetPasswordUseCase` and `ResetPasswordRequestModel` are implemented for `POST /auth/reset-password`, while a dedicated mobile `Reset password` UI screen does not exist in Figma (`33:34`).

@@ -55,6 +55,7 @@ class CheckYourInboxScreen extends StatelessWidget {
             title: 'Check your inbox',
             subtitle:
                 'If you have an account with that email, a reset link is on its way. The link expires in 15 minutes.',
+            spacing: AppSpacing.s16,
           ),
         ],
       ),

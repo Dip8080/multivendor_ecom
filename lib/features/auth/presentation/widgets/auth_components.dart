@@ -10,10 +10,12 @@ class AuthScreenHeading extends StatelessWidget {
     super.key,
     required this.title,
     required this.subtitle,
+    this.spacing = AppSpacing.s8,
   });
 
   final String title;
   final String subtitle;
+  final double spacing;
 
   @override
   Widget build(BuildContext context) {
@@ -24,7 +26,7 @@ class AuthScreenHeading extends StatelessWidget {
           title,
           style: AppTypography.title(color: AppColors.ink),
         ),
-        const SizedBox(height: AppSpacing.s8),
+        SizedBox(height: spacing),
         Text(
           subtitle,
           style: AppTypography.body(color: AppColors.cocoa),
