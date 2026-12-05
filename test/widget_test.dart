@@ -15,6 +15,8 @@ import 'package:multivendor_ecom/core/storage/token_storage.dart';
 import 'package:multivendor_ecom/core/utils/formatters.dart';
 import 'package:multivendor_ecom/main.dart';
 import 'package:multivendor_ecom/routes/app_routes.dart';
+import 'package:multivendor_ecom/routes/middlewares/auth_middleware.dart';
+import 'package:multivendor_ecom/routes/middlewares/role_middleware.dart';
 
 class _InMemoryTokenStorage implements TokenStorage {
   String? _access;
@@ -156,5 +158,31 @@ void main() {
     expect(Get.isRegistered<TokenStorage>(), isTrue);
     expect(Get.isRegistered<DioClient>(), isTrue);
     expect(Get.currentRoute, AppRoutes.splash);
+  });
+
+  test('AuthMiddleware and RoleMiddleware enforce auth and admin role', () async {
+    final storage = _InMemoryTokenStorage();
+    final authMiddleware = AuthMiddleware();
+    final roleMiddleware = RoleMiddleware();
+
+    expect(authMiddleware.redirect(AppRoutes.checkout)?.name, AppRoutes.login);
+    expect(roleMiddleware.redirect(AppRoutes.adminShell)?.name, AppRoutes.login);
+
+    Get.put<TokenStorage>(storage);
+    expect(authMiddleware.redirect(AppRoutes.checkout)?.name, AppRoutes.login);
+
+    await storage.saveTokens(
+      accessToken: 'token-123',
+      refreshToken: 'refresh-123',
+      userRole: 'user',
+    );
+    expect(authMiddleware.redirect(AppRoutes.checkout), isNull);
+    expect(
+      roleMiddleware.redirect(AppRoutes.adminShell)?.name,
+      AppRoutes.userShell,
+    );
+
+    await storage.saveUserRole('admin');
+    expect(roleMiddleware.redirect(AppRoutes.adminShell), isNull);
   });
 }
