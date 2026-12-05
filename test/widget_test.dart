@@ -147,17 +147,17 @@ void main() {
     expect(Formatters.usd(12.5), '\$12.50');
   });
 
-  testWidgets('BazaarlyApp launches with GetMaterialApp and registers DI',
+  testWidgets('BazaarlyApp launches with GetMaterialApp and routes to Log in',
       (WidgetTester tester) async {
     final storage = _InMemoryTokenStorage();
     await tester.pumpWidget(BazaarlyApp(tokenStorage: storage));
     await tester.pumpAndSettle();
 
-    expect(find.text('Bazaarly'), findsWidgets);
-    expect(find.text('Clean Architecture foundation initialized.'), findsOneWidget);
+    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.text('Log in'), findsOneWidget);
     expect(Get.isRegistered<TokenStorage>(), isTrue);
     expect(Get.isRegistered<DioClient>(), isTrue);
-    expect(Get.currentRoute, AppRoutes.splash);
+    expect(Get.currentRoute, AppRoutes.login);
   });
 
   test('AuthMiddleware and RoleMiddleware enforce auth and admin role', () async {

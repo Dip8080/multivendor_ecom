@@ -1,34 +1,45 @@
 import 'package:get/get.dart';
 
 import '../core/widgets/foundation_screens.dart';
+import '../features/auth/presentation/bindings/auth_binding.dart';
+import '../features/auth/presentation/bindings/splash_binding.dart';
+import '../features/auth/presentation/screens/check_your_inbox_screen.dart';
+import '../features/auth/presentation/screens/create_account_screen.dart';
+import '../features/auth/presentation/screens/forgot_password_screen.dart';
+import '../features/auth/presentation/screens/login_screen.dart';
+import '../features/auth/presentation/screens/splash_screen.dart';
 import 'app_routes.dart';
 import 'middlewares/auth_middleware.dart';
 import 'middlewares/role_middleware.dart';
 
-/// Centralized GetX route table connecting routes, placeholders/screens, and guards.
+/// Centralized GetX route table connecting routes, screens, bindings, and guards.
 class AppPages {
   AppPages._();
 
   static final List<GetPage<dynamic>> pages = [
     GetPage<void>(
       name: AppRoutes.splash,
-      page: () => const FoundationSplashScreen(),
+      page: () => const SplashScreen(),
+      binding: SplashBinding(),
     ),
     GetPage<void>(
       name: AppRoutes.login,
-      page: () => const FoundationRoutePlaceholder(title: 'Log in'),
+      page: () => const LoginScreen(),
+      binding: AuthBinding(),
     ),
     GetPage<void>(
       name: AppRoutes.register,
-      page: () => const FoundationRoutePlaceholder(title: 'Create an account'),
+      page: () => const CreateAccountScreen(),
+      binding: AuthBinding(),
     ),
     GetPage<void>(
       name: AppRoutes.forgotPassword,
-      page: () => const FoundationRoutePlaceholder(title: 'Reset your password'),
+      page: () => const ForgotPasswordScreen(),
+      binding: AuthBinding(),
     ),
     GetPage<void>(
       name: AppRoutes.checkInbox,
-      page: () => const FoundationRoutePlaceholder(title: 'Check your inbox'),
+      page: () => const CheckYourInboxScreen(),
     ),
 
     // User App
