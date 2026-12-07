@@ -97,7 +97,7 @@ Map<String, dynamic> sampleLoginEnvelope({
   };
 }
 
-AuthSession sampleSession({UserRole role = UserRole.user}) {
+AuthSession sampleSession({UserRole role = UserRole.buyer}) {
   return AuthSession(
     user: UserModel.fromJson(sampleUserJson(role: role.apiValue)).toEntity(),
     tokens: const AuthTokens(
@@ -107,7 +107,7 @@ AuthSession sampleSession({UserRole role = UserRole.user}) {
   );
 }
 
-AuthSessionModel sampleSessionModel({UserRole role = UserRole.user}) {
+AuthSessionModel sampleSessionModel({UserRole role = UserRole.buyer}) {
   return AuthSessionModel(
     user: UserModel.fromJson(sampleUserJson(role: role.apiValue)),
     accessToken: 'access-jwt-123',

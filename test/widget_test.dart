@@ -13,10 +13,12 @@ import 'package:multivendor_ecom/core/network/models/api_response_model.dart';
 import 'package:multivendor_ecom/core/storage/jwt_decoder.dart';
 import 'package:multivendor_ecom/core/storage/token_storage.dart';
 import 'package:multivendor_ecom/core/utils/formatters.dart';
+import 'package:multivendor_ecom/features/auth/domain/entities/user_entity.dart';
 import 'package:multivendor_ecom/main.dart';
 import 'package:multivendor_ecom/routes/app_routes.dart';
 import 'package:multivendor_ecom/routes/middlewares/auth_middleware.dart';
 import 'package:multivendor_ecom/routes/middlewares/role_middleware.dart';
+import 'package:multivendor_ecom/routes/role_resolver.dart';
 
 class _InMemoryTokenStorage implements TokenStorage {
   String? _access;
@@ -160,29 +162,66 @@ void main() {
     expect(Get.currentRoute, AppRoutes.login);
   });
 
-  test('AuthMiddleware and RoleMiddleware enforce auth and admin role', () async {
+  test('AuthMiddleware, RoleMiddleware, and RoleResolver enforce strict role guards',
+      () async {
+    expect(RoleResolver.homeRouteFor(UserRole.buyer), AppRoutes.buyerHome);
+    expect(
+      RoleResolver.homeRouteFor(UserRole.seller),
+      AppRoutes.sellerDashboard,
+    );
+    expect(RoleResolver.homeRouteFor(UserRole.unknown), isNull);
+
     final storage = _InMemoryTokenStorage();
     final authMiddleware = AuthMiddleware();
-    final roleMiddleware = RoleMiddleware();
+    final buyerGuard = RoleMiddleware(allowedRoles: const {UserRole.buyer});
+    final sellerGuard = RoleMiddleware(allowedRoles: const {UserRole.seller});
 
-    expect(authMiddleware.redirect(AppRoutes.checkout)?.name, AppRoutes.login);
-    expect(roleMiddleware.redirect(AppRoutes.adminShell)?.name, AppRoutes.login);
+    // Unauthenticated user blocked from all protected routes
+    expect(authMiddleware.redirect(AppRoutes.buyerHome)?.name, AppRoutes.login);
+    expect(buyerGuard.redirect(AppRoutes.buyerHome)?.name, AppRoutes.login);
+    expect(
+      sellerGuard.redirect(AppRoutes.sellerDashboard)?.name,
+      AppRoutes.login,
+    );
 
     Get.put<TokenStorage>(storage);
-    expect(authMiddleware.redirect(AppRoutes.checkout)?.name, AppRoutes.login);
+    expect(authMiddleware.redirect(AppRoutes.buyerHome)?.name, AppRoutes.login);
 
+    // Valid buyer (`"user"`): allowed on Buyer routes, redirected off Seller routes
     await storage.saveTokens(
       accessToken: 'token-123',
       refreshToken: 'refresh-123',
       userRole: 'user',
     );
-    expect(authMiddleware.redirect(AppRoutes.checkout), isNull);
+    expect(authMiddleware.redirect(AppRoutes.buyerHome), isNull);
+    expect(buyerGuard.redirect(AppRoutes.buyerHome), isNull);
     expect(
-      roleMiddleware.redirect(AppRoutes.adminShell)?.name,
-      AppRoutes.userShell,
+      sellerGuard.redirect(AppRoutes.sellerDashboard)?.name,
+      AppRoutes.buyerHome,
     );
 
+    // Valid seller (`"admin"`): allowed on Seller routes, redirected off Buyer routes
     await storage.saveUserRole('admin');
-    expect(roleMiddleware.redirect(AppRoutes.adminShell), isNull);
+    expect(sellerGuard.redirect(AppRoutes.sellerDashboard), isNull);
+    expect(
+      buyerGuard.redirect(AppRoutes.buyerHome)?.name,
+      AppRoutes.sellerDashboard,
+    );
+
+    // Unknown or missing role: denied both routes and clears session
+    await storage.saveUserRole('moderator');
+    expect(buyerGuard.redirect(AppRoutes.buyerHome)?.name, AppRoutes.login);
+    expect(storage.cachedAccessToken, isNull);
+
+    await storage.saveTokens(
+      accessToken: 'token-456',
+      refreshToken: 'refresh-456',
+      userRole: '',
+    );
+    expect(
+      sellerGuard.redirect(AppRoutes.sellerDashboard)?.name,
+      AppRoutes.login,
+    );
+    expect(storage.cachedAccessToken, isNull);
   });
 }

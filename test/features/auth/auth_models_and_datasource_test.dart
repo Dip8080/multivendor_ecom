@@ -121,13 +121,20 @@ void main() {
       });
 
       expect(user.id, 'mongo-id-1');
-      expect(user.role, UserRole.admin);
+      expect(user.role, UserRole.seller);
       expect(user.toJson()['role'], 'admin');
 
       final entity = user.toEntity();
-      expect(entity.isAdmin, isTrue);
+      expect(entity.isSeller, isTrue);
+      expect(entity.hasValidRole, isTrue);
       expect(entity.initial, 'A');
       expect(UserModel.fromEntity(entity).toJson()['id'], 'mongo-id-1');
+
+      expect(UserRole.fromString('user'), UserRole.buyer);
+      expect(UserRole.fromString('admin'), UserRole.seller);
+      expect(UserRole.fromString(null), UserRole.unknown);
+      expect(UserRole.fromString(''), UserRole.unknown);
+      expect(UserRole.fromString('moderator'), UserRole.unknown);
     });
 
     test('AuthSessionModel & AuthTokensModel deserialize and throw on malformed payload',
@@ -155,6 +162,13 @@ void main() {
 
       expect(
         () => AuthSessionModel.fromJson({'accessToken': 'missing-user'}),
+        throwsFormatException,
+      );
+      expect(
+        () => AuthSessionModel.fromJson({
+          'user': sampleUserJson(role: 'user'),
+          'accessToken': '',
+        }),
         throwsFormatException,
       );
     });
@@ -195,10 +209,58 @@ void main() {
 
       expect(result, isA<Success<AuthSession>>());
       final session = result.dataOrNull!;
-      expect(session.user.role, UserRole.admin);
+      expect(session.user.role, UserRole.seller);
       expect(tokenStorage.cachedAccessToken, 'access-jwt-123');
       expect(tokenStorage.cachedRefreshToken, 'refresh-jwt-123');
       expect(tokenStorage.cachedUserRole, 'admin');
+    });
+
+    test('login rejects missing or unknown role without persisting tokens',
+        () async {
+      when(
+        () => dioClient.post(ApiEndpoints.authLogin, data: any(named: 'data')),
+      ).thenAnswer(
+        (_) async => _okResponse(
+          ApiEndpoints.authLogin,
+          sampleLoginEnvelope(role: 'superadmin'),
+        ),
+      );
+
+      final unknownResult = await repository.login(
+        email: 'weird@marketplace.demo',
+        password: 'Demo@12345',
+      );
+
+      expect(unknownResult.failureOrNull, isA<ForbiddenFailure>());
+      expect(tokenStorage.cachedAccessToken, isNull);
+      expect(tokenStorage.cachedUserRole, isNull);
+
+      when(
+        () => dioClient.post(ApiEndpoints.authLogin, data: any(named: 'data')),
+      ).thenAnswer(
+        (_) async => _okResponse(ApiEndpoints.authLogin, {
+          'success': true,
+          'statusCode': 200,
+          'message': 'Logged in',
+          'data': {
+            'user': {
+              'id': 'u1',
+              'name': 'Missing Role',
+              'email': 'm@example.com',
+              'createdAt': '2026-11-05T09:21:14.657Z',
+            },
+            'accessToken': 'jwt-123',
+            'refreshToken': 'ref-123',
+          },
+        }),
+      );
+
+      final missingResult = await repository.login(
+        email: 'm@example.com',
+        password: 'Demo@12345',
+      );
+      expect(missingResult.failureOrNull, isA<ForbiddenFailure>());
+      expect(tokenStorage.cachedAccessToken, isNull);
     });
 
     test('login 401 returns UnauthorizedFailure without persisting tokens',
@@ -362,8 +424,21 @@ void main() {
       );
 
       final ok = await repository.getCurrentUser();
-      expect(ok.dataOrNull?.role, UserRole.admin);
+      expect(ok.dataOrNull?.role, UserRole.seller);
       expect(tokenStorage.cachedUserRole, 'admin');
+
+      when(() => dioClient.get(ApiEndpoints.authMe)).thenAnswer(
+        (_) async => _okResponse(ApiEndpoints.authMe, {
+          'success': true,
+          'statusCode': 200,
+          'message': 'Current user',
+          'data': sampleUserJson(role: 'unknown-role'),
+        }),
+      );
+
+      final invalidRole = await repository.getCurrentUser();
+      expect(invalidRole.failureOrNull, isA<ForbiddenFailure>());
+      expect(tokenStorage.cachedAccessToken, isNull);
 
       when(() => dioClient.get(ApiEndpoints.authMe)).thenThrow(
         _badResponse(
@@ -377,7 +452,7 @@ void main() {
       final expired = await repository.getCurrentUser();
       expect(expired.failureOrNull, isA<UnauthorizedFailure>());
       expect(tokenStorage.cachedAccessToken, isNull);
-      expect(tokenStorage.clearCalls, 1);
+      expect(tokenStorage.clearCalls, 2);
     });
 
     test('logout clears local tokens on success and even when server returns 401 or error',

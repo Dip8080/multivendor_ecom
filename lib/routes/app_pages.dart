@@ -1,6 +1,7 @@
 import 'package:get/get.dart';
 
 import '../core/widgets/foundation_screens.dart';
+import '../features/auth/domain/entities/user_entity.dart';
 import '../features/auth/presentation/bindings/auth_binding.dart';
 import '../features/auth/presentation/bindings/splash_binding.dart';
 import '../features/auth/presentation/screens/check_your_inbox_screen.dart';
@@ -8,15 +9,30 @@ import '../features/auth/presentation/screens/create_account_screen.dart';
 import '../features/auth/presentation/screens/forgot_password_screen.dart';
 import '../features/auth/presentation/screens/login_screen.dart';
 import '../features/auth/presentation/screens/splash_screen.dart';
+import '../features/buyer/home/presentation/bindings/buyer_home_binding.dart';
+import '../features/buyer/home/presentation/screens/buyer_home_screen.dart';
+import '../features/seller/dashboard/presentation/bindings/seller_dashboard_binding.dart';
+import '../features/seller/dashboard/presentation/screens/seller_dashboard_screen.dart';
 import 'app_routes.dart';
 import 'middlewares/auth_middleware.dart';
 import 'middlewares/role_middleware.dart';
 
-/// Centralized GetX route table connecting routes, screens, bindings, and guards.
+/// Centralized GetX route table with strict role-based middleware guards.
 class AppPages {
   AppPages._();
 
+  static final List<GetMiddleware> _buyerGuards = [
+    AuthMiddleware(),
+    RoleMiddleware(allowedRoles: const {UserRole.buyer}),
+  ];
+
+  static final List<GetMiddleware> _sellerGuards = [
+    AuthMiddleware(),
+    RoleMiddleware(allowedRoles: const {UserRole.seller}),
+  ];
+
   static final List<GetPage<dynamic>> pages = [
+    // Shared Bootstrap & Authentication
     GetPage<void>(
       name: AppRoutes.splash,
       page: () => const SplashScreen(),
@@ -42,96 +58,90 @@ class AppPages {
       page: () => const CheckYourInboxScreen(),
     ),
 
-    // User App
+    // Buyer Experience (`/buyer/*`)
     GetPage<void>(
-      name: AppRoutes.userShell,
-      page: () => const FoundationRoutePlaceholder(title: 'Shop'),
+      name: AppRoutes.buyerHome,
+      page: () => const BuyerHomeScreen(),
+      binding: BuyerHomeBinding(),
+      middlewares: _buyerGuards,
     ),
     GetPage<void>(
-      name: AppRoutes.shopSearch,
+      name: AppRoutes.buyerShopSearch,
       page: () => const FoundationRoutePlaceholder(title: 'Search'),
+      middlewares: _buyerGuards,
     ),
     GetPage<void>(
-      name: AppRoutes.shopSort,
+      name: AppRoutes.buyerShopSort,
       page: () => const FoundationRoutePlaceholder(title: 'Sort listings'),
+      middlewares: _buyerGuards,
     ),
     GetPage<void>(
-      name: AppRoutes.productDetail,
+      name: AppRoutes.buyerProductDetail,
       page: () => const FoundationRoutePlaceholder(title: 'Product detail'),
+      middlewares: _buyerGuards,
     ),
-
-    // Protected User Flows
     GetPage<void>(
-      name: AppRoutes.checkout,
+      name: AppRoutes.buyerCheckout,
       page: () => const FoundationRoutePlaceholder(title: 'Checkout'),
-      middlewares: [AuthMiddleware()],
+      middlewares: _buyerGuards,
     ),
     GetPage<void>(
-      name: AppRoutes.paymentOutcome,
+      name: AppRoutes.buyerPaymentOutcome,
       page: () => const FoundationRoutePlaceholder(title: 'Payment status'),
-      middlewares: [AuthMiddleware()],
+      middlewares: _buyerGuards,
     ),
     GetPage<void>(
-      name: AppRoutes.orderDetail,
+      name: AppRoutes.buyerOrderDetail,
       page: () => const FoundationRoutePlaceholder(title: 'Order details'),
-      middlewares: [AuthMiddleware()],
+      middlewares: _buyerGuards,
     ),
     GetPage<void>(
-      name: AppRoutes.myListings,
-      page: () => const FoundationRoutePlaceholder(title: 'My listings'),
-      middlewares: [AuthMiddleware()],
-    ),
-    GetPage<void>(
-      name: AppRoutes.createListing,
-      page: () => const FoundationRoutePlaceholder(title: 'Create a listing'),
-      middlewares: [AuthMiddleware()],
-    ),
-    GetPage<void>(
-      name: AppRoutes.editListing,
-      page: () => const FoundationRoutePlaceholder(title: 'Edit product'),
-      middlewares: [AuthMiddleware()],
-    ),
-    GetPage<void>(
-      name: AppRoutes.deleteProductConfirm,
-      page: () => const FoundationRoutePlaceholder(title: 'Delete product'),
-      middlewares: [AuthMiddleware()],
-    ),
-    GetPage<void>(
-      name: AppRoutes.editName,
+      name: AppRoutes.buyerEditName,
       page: () => const FoundationRoutePlaceholder(title: 'Edit your name'),
-      middlewares: [AuthMiddleware()],
+      middlewares: _buyerGuards,
     ),
     GetPage<void>(
-      name: AppRoutes.changePassword,
+      name: AppRoutes.buyerChangePassword,
       page: () => const FoundationRoutePlaceholder(title: 'Change password'),
-      middlewares: [AuthMiddleware()],
+      middlewares: _buyerGuards,
     ),
 
-    // Admin Flows
+    // Seller / Admin Experience (`/seller/*`)
     GetPage<void>(
-      name: AppRoutes.adminShell,
-      page: () => const FoundationRoutePlaceholder(title: 'Admin dashboard'),
-      middlewares: [AuthMiddleware(), RoleMiddleware()],
+      name: AppRoutes.sellerDashboard,
+      page: () => const SellerDashboardScreen(),
+      binding: SellerDashboardBinding(),
+      middlewares: _sellerGuards,
     ),
     GetPage<void>(
-      name: AppRoutes.adminUserDetail,
+      name: AppRoutes.sellerUserDetail,
       page: () => const FoundationRoutePlaceholder(title: 'User details'),
-      middlewares: [AuthMiddleware(), RoleMiddleware()],
+      middlewares: _sellerGuards,
     ),
     GetPage<void>(
-      name: AppRoutes.adminChangeRole,
+      name: AppRoutes.sellerChangeRole,
       page: () => const FoundationRoutePlaceholder(title: 'Change role'),
-      middlewares: [AuthMiddleware(), RoleMiddleware()],
+      middlewares: _sellerGuards,
     ),
     GetPage<void>(
-      name: AppRoutes.adminConfirmRole,
+      name: AppRoutes.sellerConfirmRole,
       page: () => const FoundationRoutePlaceholder(title: 'Confirm role change'),
-      middlewares: [AuthMiddleware(), RoleMiddleware()],
+      middlewares: _sellerGuards,
     ),
     GetPage<void>(
-      name: AppRoutes.adminDeleteConfirm,
+      name: AppRoutes.sellerDeleteConfirm,
       page: () => const FoundationRoutePlaceholder(title: 'Delete account'),
-      middlewares: [AuthMiddleware(), RoleMiddleware()],
+      middlewares: _sellerGuards,
+    ),
+    GetPage<void>(
+      name: AppRoutes.sellerEditName,
+      page: () => const FoundationRoutePlaceholder(title: 'Edit your name'),
+      middlewares: _sellerGuards,
+    ),
+    GetPage<void>(
+      name: AppRoutes.sellerChangePassword,
+      page: () => const FoundationRoutePlaceholder(title: 'Change password'),
+      middlewares: _sellerGuards,
     ),
   ];
 }

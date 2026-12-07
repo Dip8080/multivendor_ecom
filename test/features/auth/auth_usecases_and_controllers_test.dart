@@ -162,7 +162,7 @@ void main() {
       expect(noSession.dataOrNull, isNull);
 
       when(() => repository.hasStoredSession()).thenAnswer((_) async => true);
-      final user = sampleSession(role: UserRole.admin).user;
+      final user = sampleSession(role: UserRole.seller).user;
       when(() => repository.getCurrentUser())
           .thenAnswer((_) async => Success(user));
       final active = await useCase();
@@ -204,16 +204,24 @@ void main() {
 
       when(() => repository.hasStoredSession()).thenAnswer((_) async => true);
       when(() => repository.getCurrentUser()).thenAnswer(
-        (_) async => Success(sampleSession(role: UserRole.user).user),
+        (_) async => Success(sampleSession(role: UserRole.buyer).user),
       );
       await controller.bootstrap();
-      expect(navigatedRoute, AppRoutes.userShell);
+      expect(navigatedRoute, AppRoutes.buyerHome);
 
       when(() => repository.getCurrentUser()).thenAnswer(
-        (_) async => Success(sampleSession(role: UserRole.admin).user),
+        (_) async => Success(sampleSession(role: UserRole.seller).user),
       );
       await controller.bootstrap();
-      expect(navigatedRoute, AppRoutes.adminShell);
+      expect(navigatedRoute, AppRoutes.sellerDashboard);
+
+      navigatedRoute = null;
+      when(() => repository.getCurrentUser()).thenAnswer(
+        (_) async => Success(sampleSession(role: UserRole.unknown).user),
+      );
+      await controller.bootstrap();
+      expect(navigatedRoute, isNull);
+      expect(controller.errorMessage.value, contains('Access denied'));
 
       when(() => repository.getCurrentUser())
           .thenAnswer((_) async => const Err(NetworkFailure()));
@@ -266,11 +274,24 @@ void main() {
           email: 'carol@marketplace.demo',
           password: 'Demo@12345',
         ),
-      ).thenAnswer((_) async => Success(sampleSession(role: UserRole.admin)));
+      ).thenAnswer((_) async => Success(sampleSession(role: UserRole.seller)));
 
       final ok = await controller.submit();
       expect(ok, isTrue);
-      expect(offAllRoute, AppRoutes.adminShell);
+      expect(offAllRoute, AppRoutes.sellerDashboard);
+
+      offAllRoute = null;
+      when(
+        () => repository.login(
+          email: 'carol@marketplace.demo',
+          password: 'Demo@12345',
+        ),
+      ).thenAnswer((_) async => Success(sampleSession(role: UserRole.unknown)));
+
+      final blocked = await controller.submit();
+      expect(blocked, isFalse);
+      expect(offAllRoute, isNull);
+      expect(controller.formError.value, contains('Access denied'));
 
       controller.goToForgotPassword();
       expect(pushedRoute, AppRoutes.forgotPassword);
@@ -278,7 +299,7 @@ void main() {
       expect(pushedRoute, AppRoutes.register);
     });
 
-    test('RegisterController routes to userShell on success and exposes failures',
+    test('RegisterController routes to buyerHome on success and blocks unknown roles',
         () async {
       String? offAllRoute;
       final controller = RegisterController(
@@ -296,11 +317,24 @@ void main() {
           email: 'carol@marketplace.demo',
           password: 'Demo@12345',
         ),
-      ).thenAnswer((_) async => Success(sampleSession(role: UserRole.user)));
+      ).thenAnswer((_) async => Success(sampleSession(role: UserRole.buyer)));
 
       final ok = await controller.submit();
       expect(ok, isTrue);
-      expect(offAllRoute, AppRoutes.userShell);
+      expect(offAllRoute, AppRoutes.buyerHome);
+
+      offAllRoute = null;
+      when(
+        () => repository.register(
+          name: 'Carol Both',
+          email: 'carol@marketplace.demo',
+          password: 'Demo@12345',
+        ),
+      ).thenAnswer((_) async => Success(sampleSession(role: UserRole.unknown)));
+
+      final blocked = await controller.submit();
+      expect(blocked, isFalse);
+      expect(offAllRoute, isNull);
     });
 
     test('ForgotPasswordController pushes CheckYourInbox with email arg',

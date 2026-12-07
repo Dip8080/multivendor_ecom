@@ -1,9 +1,15 @@
 import 'package:equatable/equatable.dart';
 
-/// Backend account roles returned by the Bazaarly API.
+/// Centralized, type-safe account roles mapped strictly to backend `"role"` values.
 enum UserRole {
-  user('user'),
-  admin('admin');
+  /// Standard marketplace customer account (`backend: "user"` -> Buyer Home).
+  buyer('user'),
+
+  /// Privileged dashboard / management account (`backend: "admin"` -> Seller Dashboard).
+  seller('admin'),
+
+  /// Missing, null, or unrecognized role; denied all privileged and home routes.
+  unknown('');
 
   const UserRole(this.apiValue);
 
@@ -11,11 +17,12 @@ enum UserRole {
 
   static UserRole fromString(String? value) {
     switch (value?.toLowerCase().trim()) {
-      case 'admin':
-        return UserRole.admin;
       case 'user':
+        return UserRole.buyer;
+      case 'admin':
+        return UserRole.seller;
       default:
-        return UserRole.user;
+        return UserRole.unknown;
     }
   }
 }
@@ -36,7 +43,9 @@ class UserEntity extends Equatable {
   final UserRole role;
   final DateTime createdAt;
 
-  bool get isAdmin => role == UserRole.admin;
+  bool get isBuyer => role == UserRole.buyer;
+  bool get isSeller => role == UserRole.seller;
+  bool get hasValidRole => role != UserRole.unknown;
 
   /// Single uppercase initial displayed inside Figma `Account / Avatar`.
   String get initial {

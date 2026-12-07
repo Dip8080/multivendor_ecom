@@ -33,8 +33,16 @@ class AuthRepositoryImpl implements AuthRepository {
       final session = await _remoteDataSource.login(
         LoginRequestModel(email: email, password: password),
       );
+      final entity = session.toEntity();
+      if (!entity.user.hasValidRole) {
+        await _localDataSource.clearSession();
+        throw const ForbiddenFailure(
+          message: 'Account role is missing or unrecognized. Access denied.',
+          errorCode: 'INVALID_ROLE',
+        );
+      }
       await _localDataSource.saveSession(session);
-      return session.toEntity();
+      return entity;
     });
   }
 
@@ -48,8 +56,16 @@ class AuthRepositoryImpl implements AuthRepository {
       final session = await _remoteDataSource.register(
         RegisterRequestModel(name: name, email: email, password: password),
       );
+      final entity = session.toEntity();
+      if (!entity.user.hasValidRole) {
+        await _localDataSource.clearSession();
+        throw const ForbiddenFailure(
+          message: 'Account role is missing or unrecognized. Access denied.',
+          errorCode: 'INVALID_ROLE',
+        );
+      }
       await _localDataSource.saveSession(session);
-      return session.toEntity();
+      return entity;
     });
   }
 
@@ -91,8 +107,18 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<Result<UserEntity>> getCurrentUser() async {
     try {
       final user = await _remoteDataSource.getCurrentUser();
+      final entity = user.toEntity();
+      if (!entity.hasValidRole) {
+        await _localDataSource.clearSession();
+        return const Err(
+          ForbiddenFailure(
+            message: 'Account role is missing or unrecognized. Access denied.',
+            errorCode: 'INVALID_ROLE',
+          ),
+        );
+      }
       await _localDataSource.saveUser(user);
-      return Success(user.toEntity());
+      return Success(entity);
     } catch (error) {
       final failure = DioErrorMapper.map(error);
       if (failure is UnauthorizedFailure) {

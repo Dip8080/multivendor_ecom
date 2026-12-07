@@ -114,6 +114,15 @@ void main() {
                 ),
               );
             }
+            if (options.path == ApiEndpoints.productsShop) {
+              return _json({
+                'success': true,
+                'statusCode': 200,
+                'message': 'Shop products retrieved successfully',
+                'meta': {'page': 1, 'limit': 10, 'total': 0, 'totalPage': 1},
+                'data': const [],
+              });
+            }
             return _json({'success': false}, statusCode: 404);
           },
         );
@@ -140,14 +149,14 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(loginCalls, 2);
-        expect(Get.currentRoute, AppRoutes.userShell);
+        expect(Get.currentRoute, AppRoutes.buyerHome);
         expect(storage.cachedUserRole, 'user');
         expect(storage.cachedRefreshToken, 'refresh-user');
 
-        // RoleMiddleware blocks user from entering AdminShell
-        Get.toNamed<void>(AppRoutes.adminShell);
+        // RoleMiddleware blocks Buyer from entering Seller routes
+        Get.toNamed<void>(AppRoutes.sellerDashboard);
         await tester.pumpAndSettle();
-        expect(Get.currentRoute, AppRoutes.userShell);
+        expect(Get.currentRoute, AppRoutes.buyerHome);
       },
     );
 
@@ -170,6 +179,15 @@ void main() {
                 ),
                 statusCode: 201,
               );
+            }
+            if (options.path == ApiEndpoints.productsShop) {
+              return _json({
+                'success': true,
+                'statusCode': 200,
+                'message': 'Shop products retrieved successfully',
+                'meta': {'page': 1, 'limit': 10, 'total': 0, 'totalPage': 1},
+                'data': const [],
+              });
             }
             return _json({'success': false}, statusCode: 404);
           },
@@ -206,7 +224,7 @@ void main() {
           'password': 'Example123',
           'role': 'user',
         });
-        expect(Get.currentRoute, AppRoutes.userShell);
+        expect(Get.currentRoute, AppRoutes.buyerHome);
         expect(storage.cachedRefreshToken, 'refresh-new-user');
       },
     );
@@ -231,6 +249,23 @@ void main() {
                 'data': sampleUserJson(role: 'admin'),
               });
             }
+            if (options.path == ApiEndpoints.authMe) {
+              return _json({
+                'success': true,
+                'statusCode': 200,
+                'message': 'Current user',
+                'data': sampleUserJson(role: 'admin'),
+              });
+            }
+            if (options.path == ApiEndpoints.users) {
+              return _json({
+                'success': true,
+                'statusCode': 200,
+                'message': 'Users retrieved successfully',
+                'meta': {'page': 1, 'limit': 10, 'total': 128, 'totalPage': 13},
+                'data': [sampleUserJson(role: 'admin')],
+              });
+            }
             return _json({'success': false}, statusCode: 404);
           },
         );
@@ -238,8 +273,13 @@ void main() {
         await tester.pumpWidget(BazaarlyApp(tokenStorage: storage));
         await tester.pumpAndSettle();
 
-        expect(Get.currentRoute, AppRoutes.adminShell);
+        expect(Get.currentRoute, AppRoutes.sellerDashboard);
         expect(storage.cachedUserRole, 'admin');
+
+        // RoleMiddleware blocks Seller from entering Buyer routes
+        Get.toNamed<void>(AppRoutes.buyerHome);
+        await tester.pumpAndSettle();
+        expect(Get.currentRoute, AppRoutes.sellerDashboard);
       },
     );
 
@@ -262,6 +302,15 @@ void main() {
                 type: DioExceptionType.connectionError,
               );
             }
+            if (options.path == ApiEndpoints.productsShop) {
+              return _json({
+                'success': true,
+                'statusCode': 200,
+                'message': 'Shop products retrieved successfully',
+                'meta': {'page': 1, 'limit': 10, 'total': 0, 'totalPage': 1},
+                'data': const [],
+              });
+            }
             return _json({
               'success': true,
               'statusCode': 200,
@@ -280,7 +329,7 @@ void main() {
 
         await tester.tap(find.widgetWithText(AppPrimaryButton, 'Try again'));
         await tester.pumpAndSettle();
-        expect(Get.currentRoute, AppRoutes.userShell);
+        expect(Get.currentRoute, AppRoutes.buyerHome);
       },
     );
 
@@ -330,6 +379,175 @@ void main() {
         await tester.pumpAndSettle();
         expect(Get.currentRoute, AppRoutes.checkInbox);
         expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'Journey 6: Authenticated Shop Home loads, refreshes, and Log out returns to Login',
+      (WidgetTester tester) async {
+        final storage = TestInMemoryTokenStorage(
+          accessToken: _validJwt(),
+          refreshToken: 'refresh-user',
+          userRole: 'user',
+        );
+        var shopFetches = 0;
+
+        _registerTestCoreDependencies(
+          storage: storage,
+          onHttp: (options) async {
+            if (options.path == ApiEndpoints.authMe) {
+              return _json({
+                'success': true,
+                'statusCode': 200,
+                'message': 'Current user',
+                'data': sampleUserJson(role: 'user'),
+              });
+            }
+            if (options.path == ApiEndpoints.productsShop) {
+              shopFetches++;
+              return _json({
+                'success': true,
+                'statusCode': 200,
+                'message': 'Shop products retrieved successfully',
+                'meta': {'page': 1, 'limit': 10, 'total': 1, 'totalPage': 1},
+                'data': [
+                  {
+                    '_id': 'p-1',
+                    'name': shopFetches == 1 ? 'Coffee mug' : 'Ceramic bowl',
+                    'price': 18.5,
+                    'stock': 12,
+                    'image': '',
+                    'user': 'seller-1',
+                    'createdAt': '2026-12-03T03:18:48.499Z',
+                    'updatedAt': '2026-12-03T03:18:48.499Z',
+                  }
+                ],
+              });
+            }
+            if (options.path == ApiEndpoints.authLogout) {
+              return _json({
+                'success': true,
+                'statusCode': 200,
+                'message': 'Logged out',
+              });
+            }
+            return _json({'success': false}, statusCode: 404);
+          },
+        );
+
+        await tester.pumpWidget(BazaarlyApp(tokenStorage: storage));
+        await tester.pumpAndSettle();
+
+        expect(Get.currentRoute, AppRoutes.buyerHome);
+        expect(find.text('Coffee mug'), findsOneWidget);
+
+        // Pull to refresh
+        await tester.fling(find.text('Coffee mug'), const Offset(0, 300), 1000);
+        await tester.pumpAndSettle();
+        expect(find.text('Ceramic bowl'), findsOneWidget);
+
+        // Navigate to Profile tab and log out
+        await tester.tap(find.text('Profile'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Log out'));
+        await tester.pumpAndSettle();
+
+        expect(Get.currentRoute, AppRoutes.login);
+        expect(storage.cachedAccessToken, isNull);
+        expect(storage.cachedRefreshToken, isNull);
+      },
+    );
+
+    testWidgets(
+      'Journey 7: Seller login routes to SellerDashboard, unknown role denied',
+      (WidgetTester tester) async {
+        final storage = TestInMemoryTokenStorage();
+
+        _registerTestCoreDependencies(
+          storage: storage,
+          onHttp: (options) async {
+            if (options.path == ApiEndpoints.authLogin) {
+              final body = options.data as Map<String, dynamic>;
+              if (body['email'] == 'unknown@marketplace.demo') {
+                return _json(
+                  sampleLoginEnvelope(
+                    role: 'moderator',
+                    accessToken: _validJwt(),
+                    refreshToken: 'ref-mod',
+                  ),
+                );
+              }
+              return _json(
+                sampleLoginEnvelope(
+                  role: 'admin',
+                  accessToken: _validJwt(),
+                  refreshToken: 'ref-seller',
+                ),
+              );
+            }
+            if (options.path == ApiEndpoints.authMe) {
+              return _json({
+                'success': true,
+                'statusCode': 200,
+                'message': 'Current user',
+                'data': sampleUserJson(role: 'admin'),
+              });
+            }
+            if (options.path == ApiEndpoints.users) {
+              return _json({
+                'success': true,
+                'statusCode': 200,
+                'message': 'Users retrieved successfully',
+                'meta': {'page': 1, 'limit': 10, 'total': 42, 'totalPage': 5},
+                'data': [sampleUserJson(role: 'admin')],
+              });
+            }
+            if (options.path == ApiEndpoints.authLogout) {
+              return _json({
+                'success': true,
+                'statusCode': 200,
+                'message': 'Logged out',
+              });
+            }
+            return _json({'success': false}, statusCode: 404);
+          },
+        );
+
+        await tester.pumpWidget(BazaarlyApp(tokenStorage: storage));
+        await tester.pumpAndSettle();
+
+        // Unknown role rejected on login
+        await tester.enterText(
+          find.byType(TextFormField).at(0),
+          'unknown@marketplace.demo',
+        );
+        await tester.enterText(find.byType(TextFormField).at(1), 'Demo@12345');
+        await tester.tap(find.widgetWithText(AppPrimaryButton, 'Log in'));
+        await tester.pumpAndSettle();
+
+        expect(Get.currentRoute, AppRoutes.login);
+        expect(find.textContaining('Access denied'), findsOneWidget);
+        expect(storage.cachedAccessToken, isNull);
+
+        // Seller (`admin`) login -> SellerDashboard -> Logout -> Login
+        await tester.enterText(
+          find.byType(TextFormField).at(0),
+          'admin@marketplace.demo',
+        );
+        await tester.tap(find.widgetWithText(AppPrimaryButton, 'Log in'));
+        await tester.pumpAndSettle();
+
+        expect(Get.currentRoute, AppRoutes.sellerDashboard);
+        expect(find.text('Admin dashboard'), findsOneWidget);
+        expect(find.text('42'), findsWidgets);
+
+        await tester.tap(find.text('Profile'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Log out'));
+        await tester.pumpAndSettle();
+
+        expect(Get.currentRoute, AppRoutes.login);
+        expect(storage.cachedAccessToken, isNull);
       },
     );
   });

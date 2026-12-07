@@ -121,11 +121,12 @@ multivendor_ecom/
 │   │       ├── loading_shimmer.dart
 │   │       └── status_chip.dart        # Paid, Pending, Expired, Failed chips
 │   ├── routes/
-│   │   ├── app_routes.dart             # Named route constants
-│   │   ├── app_pages.dart              # GetPage definitions + Bindings + Middlewares
+│   │   ├── app_routes.dart             # Role-scoped route constants (/buyer/*, /seller/*)
+│   │   ├── app_pages.dart              # GetPage definitions + Bindings + Auth/Role middlewares
+│   │   ├── role_resolver.dart          # Centralized UserRole -> destination home route resolver
 │   │   └── middlewares/
 │   │       ├── auth_middleware.dart    # Redirects unauthenticated users to /login
-│   │       └── role_middleware.dart    # Guards /admin/* routes (role == admin)
+│   │       └── role_middleware.dart    # Parameterized RoleMiddleware(allowedRoles) guard
 │   └── features/
 │       ├── auth/
 │       │   ├── data/
@@ -148,7 +149,7 @@ multivendor_ecom/
 │       │   │   ├── entities/
 │       │   │   │   ├── auth_session.dart
 │       │   │   │   ├── auth_tokens.dart
-│       │   │   │   └── user_entity.dart        # Includes UserRole enum (user, admin)
+│       │   │   │   └── user_entity.dart        # UserRole enum (buyer="user", seller="admin", unknown)
 │       │   │   ├── repositories/
 │       │   │   │   └── auth_repository.dart
 │       │   │   └── usecases/
@@ -174,17 +175,35 @@ multivendor_ecom/
 │       │           ├── forgot_password_screen.dart
 │       │           ├── login_screen.dart
 │       │           └── splash_screen.dart
-│       ├── shell/
-│       │   └── presentation/
-│       │       ├── bindings/
-│       │       │   ├── admin_shell_binding.dart
-│       │       │   └── user_shell_binding.dart
-│       │       ├── controllers/
-│       │       │   ├── admin_shell_controller.dart
-│       │       │   └── user_shell_controller.dart
-│       │       └── screens/
-│       │           ├── admin_shell_screen.dart     # 3-tab bottom nav (Dashboard, Users, Profile)
-│       │           └── user_shell_screen.dart      # 4-tab bottom nav (Shop, Orders, Sell, Profile)
+│       ├── buyer/
+│       │   └── home/                       # Buyer Home experience (Figma 34:5, GET /products/shop)
+│       │       ├── data/
+│       │       │   ├── datasources/buyer_home_remote_data_source.dart
+│       │       │   ├── models/product_model.dart
+│       │       │   └── repositories/buyer_home_repository_impl.dart
+│       │       ├── domain/
+│       │       │   ├── entities/{buyer_home_feed.dart, product_entity.dart, shop_sort_option.dart}
+│       │       │   ├── repositories/buyer_home_repository.dart
+│       │       │   └── usecases/get_buyer_home_feed_usecase.dart
+│       │       └── presentation/
+│       │           ├── bindings/buyer_home_binding.dart
+│       │           ├── controllers/buyer_home_controller.dart
+│       │           ├── screens/buyer_home_screen.dart
+│       │           └── widgets/{shop_hero_banner.dart, shop_product_card.dart, shop_search_trigger.dart, shop_sort_sheet.dart}
+│       ├── seller/
+│       │   └── dashboard/                  # Seller/Admin Dashboard (Figma 36:920, GET /users)
+│       │       ├── data/
+│       │       │   ├── datasources/seller_dashboard_remote_data_source.dart
+│       │       │   └── repositories/seller_dashboard_repository_impl.dart
+│       │       ├── domain/
+│       │       │   ├── entities/seller_dashboard_summary.dart
+│       │       │   ├── repositories/seller_dashboard_repository.dart
+│       │       │   └── usecases/get_seller_dashboard_usecase.dart
+│       │       └── presentation/
+│       │           ├── bindings/seller_dashboard_binding.dart
+│       │           ├── controllers/seller_dashboard_controller.dart
+│       │           ├── screens/seller_dashboard_screen.dart
+│       │           └── widgets/{seller_kpi_card.dart, seller_user_row.dart}
 │       ├── shop/
 │       │   ├── data/
 │       │   │   ├── datasources/
@@ -470,22 +489,23 @@ Implements `03 — Bazaarly App` (`33:34`) tokens with zero drop shadows (`eleva
 - **Typography:** `Bricolage Grotesque` (weights 400/600/700; `34/22/17/15/13/12 px`) + `Instrument Serif` Italic (`40 px` hero accent).
 - **Spacing & Radii:** 8 pt grid (`8`, `16`, `24`, `32`, plus `4`, `12`, `14`, `20`); Radii `12`, `14`, `16`, `20`, `32`, `99` (pill).
 
-### 4.5 Navigation & GetX Routing (`routes/`)
+### 4.5 Navigation & Role-Based GetX Routing (`routes/`)
 - **Route Map:**
-  - `/splash` (session bootstrap & role routing)
+  - `/splash` (session bootstrap & centralized `RoleResolver` routing)
   - `/login`, `/register`, `/forgot-password`, `/check-inbox`
-  - `/user-shell` (`Shop`, `Orders`, `Sell`, `Profile` tabs via `IndexedStack` + persistent bottom bar)
-  - `/shop/search`, `/shop/sort`, `/shop/product` (`ProductDetail`)
-  - `/checkout`, `/payment-outcome`
-  - `/orders/detail`
-  - `/sell/listings`, `/sell/create`, `/sell/edit`, `/sell/delete-confirm`
-  - `/profile/edit-name`, `/profile/change-password`
-  - `/admin-shell` (`Dashboard`, `Users`, `Profile` tabs)
-  - `/admin/user-detail`, `/admin/change-role`, `/admin/confirm-role`, `/admin/delete-confirm`
+  - **Buyer Routes (`/buyer/*`, `allowedRoles: {UserRole.buyer}`):**
+    - `/buyer/home` (`BuyerHomeScreen` — `Shop`, `Orders`, `Sell`, `Profile` tabs)
+    - `/buyer/shop/search`, `/buyer/shop/sort`, `/buyer/shop/product`
+    - `/buyer/checkout`, `/buyer/payment-outcome`, `/buyer/orders/detail`
+    - `/buyer/profile/edit-name`, `/buyer/profile/change-password`
+  - **Seller / Admin Routes (`/seller/*`, `allowedRoles: {UserRole.seller}`):**
+    - `/seller/dashboard` (`SellerDashboardScreen` — `Dashboard`, `Users`, `Profile` tabs)
+    - `/seller/user-detail`, `/seller/change-role`, `/seller/confirm-role`, `/seller/delete-confirm`
+    - `/seller/profile/edit-name`, `/seller/profile/change-password`
 - **Route Guards:**
   - `AuthMiddleware`: redirects unauthenticated navigation to `/login`.
-  - `RoleMiddleware`: ensures `/admin*` routes only open when `currentUser.role == UserRole.admin`, redirecting regular users to `/user-shell`.
-- **Entry Behavior (Configurable):** Launches at `/splash`, checks stored tokens via `BootstrapSessionUseCase` (`GET /auth/me`), and routes to `/admin-shell` (`admin`), `/user-shell` (`user`), or `/login` / guest `/user-shell` (pending user confirmation on guest vs. login-first).
+  - `RoleMiddleware(allowedRoles: ...)`: ensures `/buyer/*` only opens for `UserRole.buyer` (`"user"`) and `/seller/*` only opens for `UserRole.seller` (`"admin"`). `UserRole.unknown` or missing roles wipe stored tokens and redirect to `/login`.
+- **Entry Behavior:** Launches at `/splash`, calls `BootstrapSessionUseCase` (`GET /auth/me`), rejects invalid/unknown roles with access denial, and resolves valid users via `RoleResolver.homeRouteFor` to `/buyer/home` (`"user"`) or `/seller/dashboard` (`"admin"`).
 
 ---
 

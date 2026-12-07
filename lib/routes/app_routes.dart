@@ -9,31 +9,23 @@ class AppRoutes {
   static const String forgotPassword = '/forgot-password';
   static const String checkInbox = '/check-inbox';
 
-  // User App Shell & Feature Sub-routes
-  static const String userShell = '/user-shell';
-  static const String shopSearch = '/shop/search';
-  static const String shopSort = '/shop/sort';
-  static const String productDetail = '/shop/product';
+  // Buyer App (`/buyer/*`)
+  static const String buyerHome = '/buyer/home';
+  static const String buyerShopSearch = '/buyer/shop/search';
+  static const String buyerShopSort = '/buyer/shop/sort';
+  static const String buyerProductDetail = '/buyer/shop/product';
+  static const String buyerCheckout = '/buyer/checkout';
+  static const String buyerPaymentOutcome = '/buyer/payment-outcome';
+  static const String buyerOrderDetail = '/buyer/orders/detail';
+  static const String buyerEditName = '/buyer/profile/edit-name';
+  static const String buyerChangePassword = '/buyer/profile/change-password';
 
-  // Checkout & Orders
-  static const String checkout = '/checkout';
-  static const String paymentOutcome = '/payment-outcome';
-  static const String orderDetail = '/orders/detail';
-
-  // Sell
-  static const String myListings = '/sell/listings';
-  static const String createListing = '/sell/create';
-  static const String editListing = '/sell/edit';
-  static const String deleteProductConfirm = '/sell/delete-confirm';
-
-  // Profile
-  static const String editName = '/profile/edit-name';
-  static const String changePassword = '/profile/change-password';
-
-  // Admin Shell & Sub-routes
-  static const String adminShell = '/admin-shell';
-  static const String adminUserDetail = '/admin/user-detail';
-  static const String adminChangeRole = '/admin/change-role';
-  static const String adminConfirmRole = '/admin/confirm-role';
-  static const String adminDeleteConfirm = '/admin/delete-confirm';
+  // Seller / Admin App (`/seller/*`)
+  static const String sellerDashboard = '/seller/dashboard';
+  static const String sellerUserDetail = '/seller/user-detail';
+  static const String sellerChangeRole = '/seller/change-role';
+  static const String sellerConfirmRole = '/seller/confirm-role';
+  static const String sellerDeleteConfirm = '/seller/delete-confirm';
+  static const String sellerEditName = '/seller/profile/edit-name';
+  static const String sellerChangePassword = '/seller/profile/change-password';
 }

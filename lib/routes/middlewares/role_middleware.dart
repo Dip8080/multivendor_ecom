@@ -2,10 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../core/storage/token_storage.dart';
+import '../../features/auth/domain/entities/user_entity.dart';
 import '../app_routes.dart';
+import '../role_resolver.dart';
 
-/// Restricts admin routes to authenticated accounts with `role == "admin"`.
+/// Enforces role-based access control on Buyer and Seller route groups.
 class RoleMiddleware extends GetMiddleware {
+  RoleMiddleware({required this.allowedRoles});
+
+  final Set<UserRole> allowedRoles;
+
   @override
   int? get priority => 2;
 
@@ -14,10 +20,24 @@ class RoleMiddleware extends GetMiddleware {
     if (!Get.isRegistered<TokenStorage>()) {
       return const RouteSettings(name: AppRoutes.login);
     }
-    final role = Get.find<TokenStorage>().cachedUserRole;
-    if (role != 'admin') {
-      return const RouteSettings(name: AppRoutes.userShell);
+
+    final storage = Get.find<TokenStorage>();
+    final token = storage.cachedAccessToken;
+    if (token == null || token.isEmpty) {
+      return const RouteSettings(name: AppRoutes.login);
     }
+
+    final role = UserRole.fromString(storage.cachedUserRole);
+    if (role == UserRole.unknown) {
+      storage.clear();
+      return const RouteSettings(name: AppRoutes.login);
+    }
+
+    if (!allowedRoles.contains(role)) {
+      final homeRoute = RoleResolver.homeRouteFor(role) ?? AppRoutes.login;
+      return RouteSettings(name: homeRoute);
+    }
+
     return null;
   }
 }

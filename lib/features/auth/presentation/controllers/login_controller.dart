@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 
 import '../../../../core/utils/formatters.dart';
 import '../../../../routes/app_routes.dart';
+import '../../../../routes/role_resolver.dart';
 import '../../domain/usecases/login_usecase.dart';
 import 'auth_form_controller.dart';
 
@@ -46,9 +47,12 @@ class LoginController extends AuthFormController {
         return false;
       },
       onSuccess: (session) {
-        final targetRoute = session.user.isAdmin
-            ? AppRoutes.adminShell
-            : AppRoutes.userShell;
+        final targetRoute = RoleResolver.homeRouteFor(session.user.role);
+        if (targetRoute == null) {
+          formError.value =
+              'Account role is missing or unrecognized. Access denied.';
+          return false;
+        }
         final override = _onOffAllNamed;
         if (override != null) {
           override(targetRoute);

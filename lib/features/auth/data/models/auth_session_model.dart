@@ -19,9 +19,13 @@ class AuthSessionModel {
     if (rawUser is! Map<String, dynamic>) {
       throw const FormatException('Missing user object in auth response');
     }
+    final accessToken = json['accessToken'] as String? ?? '';
+    if (accessToken.trim().isEmpty) {
+      throw const FormatException('Missing access token in auth response');
+    }
     return AuthSessionModel(
       user: UserModel.fromJson(rawUser),
-      accessToken: json['accessToken'] as String? ?? '',
+      accessToken: accessToken,
       refreshToken: json['refreshToken'] as String? ?? '',
     );
   }

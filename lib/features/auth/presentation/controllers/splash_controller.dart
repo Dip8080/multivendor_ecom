@@ -1,6 +1,7 @@
 import 'package:get/get.dart';
 
 import '../../../../routes/app_routes.dart';
+import '../../../../routes/role_resolver.dart';
 import '../../domain/entities/user_entity.dart';
 import '../../domain/usecases/bootstrap_session_usecase.dart';
 import 'auth_form_controller.dart';
@@ -49,11 +50,16 @@ class SplashController extends GetxController {
   void _navigateForUser(UserEntity? user) {
     if (user == null) {
       _navigateOffAll(AppRoutes.login);
-    } else if (user.isAdmin) {
-      _navigateOffAll(AppRoutes.adminShell);
-    } else {
-      _navigateOffAll(AppRoutes.userShell);
+      return;
     }
+
+    final targetRoute = RoleResolver.homeRouteFor(user.role);
+    if (targetRoute == null) {
+      errorMessage.value =
+          'Account role is missing or unrecognized. Access denied.';
+      return;
+    }
+    _navigateOffAll(targetRoute);
   }
 
   void _navigateOffAll(String route) {

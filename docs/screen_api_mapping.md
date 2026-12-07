@@ -79,7 +79,7 @@
 - **Success State:** Renders 2-column grid of in-stock products (`stock > 0`), sorted by `newest` (or chosen sort).
 - **Error State:** *(Not in Figma)* Error banner/retry button if `GET /products/shop` fails; image placeholder (`Color/sand`) on failed image load.
 - **Empty State:** *(Not in Figma)* Empty catalog message if `data` is empty.
-- **Navigation Behavior:** Root tab 0 of User Shell. Search bar pushes `Shop · Search`; Sort trigger pushes `Shop · Sort options`; Product card pushes `Product Detail`; Avatar switches to `Profile` tab.
+- **Navigation Behavior:** Root tab 0 of `BuyerHomeScreen` (`/buyer/home`, `[AuthMiddleware(), RoleMiddleware(allowedRoles: {UserRole.buyer})]`). Search bar pushes `/buyer/shop/search`; Sort trigger opens `ShopSortSheet` (with client-side sort fallback); Product card pushes `/buyer/shop/product`; Avatar switches to `Profile` tab (supports `LogoutUseCase`). *(Implemented in `lib/features/buyer/home/`).*
 
 #### B2. Shop · Search
 - **Figma Frame Reference:** `Shop · Search results` (`34:85`), `Shop · No matches` (`34:136`)
@@ -309,7 +309,7 @@
 - **Request Models:** Query parameters (`page`, `limit`, `role`).
 - **Response Models:** `ApiResponseModel<List<UserModel>>` + `PaginationMetaModel`.
 - **Loading / Error / Empty States:** *(Not in Figma)* Shimmer for KPI cards + rows; `403` guard if non-admin; retry banner.
-- **Navigation Behavior:** Root tab 0 of Admin Shell. `"View all"` switches to `Users` tab; tapping a user row pushes `User details`; Avatar switches to `Admin profile` tab.
+- **Navigation Behavior:** Root tab 0 of `SellerDashboardScreen` (`/seller/dashboard`, `[AuthMiddleware(), RoleMiddleware(allowedRoles: {UserRole.seller})]`). `"View all"` switches to `Users` tab; tapping a user row pushes `/seller/user-detail`; Avatar switches to `Profile` tab (supports `LogoutUseCase`). *(Implemented in `lib/features/seller/dashboard/` using `GET /users` + `GET /users?role=admin`).*
 
 #### G2. Users
 - **Figma Frame Reference:** `Users` (`36:989`), `Users · Admin filter` (`36:1056`), `04 Users` (`5:767`)
@@ -451,7 +451,7 @@ flowchart TD
 | :--- | :--- | :--- | :--- |
 | **Phase 0** | `core/` (Foundation) | None | Design tokens (`AppColors`, `AppTextStyles`, `AppSpacing`, `AppRadii`), `pubspec.yaml` (`get`, `dio`, `flutter_secure_storage`, `image_picker`, `url_launcher`, `flutter_svg`, `google_fonts`/bundled fonts), `DioClient` + `AuthInterceptor` (pre-emptive 30s JWT refresh & `401` retry queue), `ApiResponseModel<T>`, `PaginationMetaModel`, `ApiErrorResponseModel`, shared widgets (`PrimaryButton`, `SecondaryButton`, `DangerButton`, `AppTextField`, `StatusChip`, `AccountAvatar`, `BrandWordmark`). |
 | **Phase 1** | `features/auth/` + `routes/` | Phase 0 | `UserModel`, `AuthSessionModel`, `AuthTokensModel`, `AuthRepository`, `AuthController`, `AuthBinding`, `Log in`, `Create account`, `Forgot password`, `Check your inbox`, session bootstrapper, role-based navigation guard (`user` vs `admin`). |
-| **Phase 2** | Navigation Shells (`UserShell`, `AdminShell`) | Phase 1 | 4-tab `UserShell` (`Shop`, `Orders`, `Sell`, `Profile`) & 3-tab `AdminShell` (`Dashboard`, `Users`, `Profile`) + GetX route table & role middleware. |
+| **Phase 2** | Separated Role Homes (`features/buyer/home/` & `features/seller/dashboard/`) | Phase 1 | **(Implemented)** Separated `BuyerHomeScreen` (`/buyer/home`, Figma `34:5`, `GET /products/shop`, `ShopSortSheet`) and `SellerDashboardScreen` (`/seller/dashboard`, Figma `36:920`, `GET /users`), centralized `UserRole` (`buyer`/`seller`/`unknown`) & `RoleResolver`, strict `RoleMiddleware(allowedRoles)`, shared `LogoutUseCase`. |
 | **Phase 3** | `features/profile/` | Phase 1, Phase 2 | Shared `ProfileController` / `ProfileRepository` powering `Profile`, `Admin profile`, `Edit name`, `Change password` (with token pair rotation), and `Logout` (global revocation + redirect). |
 | **Phase 4** | `features/shop/` | Phase 0, Phase 2 | `ProductModel`, `ShopRepository`, `ShopController`, `Shop`, `Shop · Search` (with client-side fallback), `Shop · Sort`, `Product Detail` (with quantity stepper). Unblocks `Orders` & verifies `Sell` visibility. |
 | **Phase 5** | `features/orders/` (Checkout + Orders) | Phase 1, Phase 4 | `OrderModel`, `OrdersRepository`, `CheckoutController`, `OrdersController`, `Checkout`, external Stripe `checkoutUrl` launcher + app-lifecycle/deep-link return to `Payment Outcome` (`Confirming` / `Paid` / `Cancelled` / `Failed`), `My orders` (with client-side filter fallback), `Order details` (`Resume checkout` fallback). |

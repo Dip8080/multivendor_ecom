@@ -1,6 +1,6 @@
 # Implementation Progress — Bazaarly Mobile App
 
-**Last Updated:** 2026-12-05
+**Last Updated:** 2026-12-07
 **Architecture:** Flutter + Dart + GetX (State, Bindings, Routing) + Dio + Clean Architecture (Feature-First)
 
 ---
@@ -11,11 +11,12 @@
 | :--- | :--- | :--- |
 | **Phase 0** | Core Infrastructure, Theme Tokens, Dio Client, Interceptors, Token Storage, Routing | **Completed** |
 | **Phase 1** | Authentication (`Splash`, `Log in`, `Create account`, `Forgot password`, `Check your inbox`) | **Completed** |
-| **Phase 2** | App Shells (`UserShell`, `AdminShell`) + Shop Discovery (`Shop`, `Search`, `Sort`, `Product Detail`) | Pending |
-| **Phase 3** | Checkout, Stripe Redirect & Payment Outcome + My Orders & Order Detail | Pending |
-| **Phase 4** | Sell Feature (My Listings, Create, Edit, Delete) | Pending |
-| **Phase 5** | Profile & Account Management (`Edit name`, `Change password`, `Logout`) | Pending |
-| **Phase 6** | Admin Panel (`Dashboard`, `Users`, `User Detail`, `Change role`, `Confirm`, `Delete`) | Pending |
+| **Phase 2** | Role-Based Buyer Home (`features/buyer/home/`) & Seller Dashboard (`features/seller/dashboard/`) | **Completed** |
+| **Phase 3** | Shop Search & Product Detail (`Shop · Search`, `Product Detail`) | Pending |
+| **Phase 4** | Checkout, Stripe Redirect & Payment Outcome + My Orders & Order Detail | Pending |
+| **Phase 5** | Sell Feature (My Listings, Create, Edit, Delete) | Pending |
+| **Phase 6** | Full Profile & Account Management (`Edit name`, `Change password`) | Pending |
+| **Phase 7** | Admin Users Management (`Users`, `User Detail`, `Change role`, `Confirm`, `Delete`) | Pending |
 
 ---
 
@@ -77,5 +78,26 @@
 - **Visual Comparison:** Flutter screenshots at `402×874` with bundled `BricolageGrotesque` fonts were visually compared against Figma frames `36:272`, `36:307`, `36:344`, and `36:370`.
 - **Unresolved / Design Notes:**
   1. `ResetPasswordUseCase` and `ResetPasswordRequestModel` are implemented for `POST /auth/reset-password`, while a dedicated mobile `Reset password` UI screen does not exist in Figma (`33:34`).
-  2. `UserShell` (`/user-shell`) and `AdminShell` (`/admin-shell`) currently route to placeholder screens (`FoundationRoutePlaceholder`) until Phases 2 and 6 are built.
-  3. On this machine's Flutter `main` channel (`3.51.0-0.3.pre`), `flutter analyze` crashes due to a missing SDK `analysis_server.dart.snapshot`; `dart analyze` ran cleanly on Phase 0 Dart code (`No issues found!`) and was not re-run after Phase 1 due to command permission denial.
+  2. On this machine's Flutter `main` channel (`3.51.0-0.3.pre`), `flutter analyze` crashes due to a missing SDK `analysis_server.dart.snapshot`; `dart analyze` ran cleanly on Phase 0 Dart code (`No issues found!`) and was not re-run after Phase 1/2 due to command permission denial.
+
+---
+
+## Phase 2: Role-Based Buyer Home & Seller Dashboard (Completed)
+
+Separated the earlier shared `lib/features/home/` module into independent Clean Architecture role modules and centralized strict role resolution (`UserRole.buyer` -> `"user"`, `UserRole.seller` -> `"admin"`, `UserRole.unknown` -> rejected).
+
+### Buyer Home (`lib/features/buyer/home/`)
+- **Domain:** `ProductEntity`, `ShopSortOption`, `BuyerHomeFeed`, `BuyerHomeRepository`, `GetBuyerHomeFeedUseCase`.
+- **Data:** `ProductModel`, `BuyerHomeRemoteDataSourceImpl` (`GET /products/shop`), `BuyerHomeRepositoryImpl`.
+- **Presentation:** `BuyerHomeBinding`, `BuyerHomeController`, `BuyerHomeScreen` (Figma `34:5`), `ShopHeroBanner`, `ShopSearchTrigger`, `ShopProductCard`, `ShopSortSheet`.
+
+### Seller / Admin Dashboard (`lib/features/seller/dashboard/`)
+- **Domain:** `SellerDashboardSummary`, `SellerDashboardRepository`, `GetSellerDashboardUseCase`.
+- **Data:** `SellerDashboardRemoteDataSourceImpl` (`GET /users`), `SellerDashboardRepositoryImpl`.
+- **Presentation:** `SellerDashboardBinding`, `SellerDashboardController`, `SellerDashboardScreen` (Figma `36:920`), `SellerKpiCard`, `SellerUserRow`.
+
+### Routing & Verification
+- Removed obsolete `lib/features/home/` and `/user-shell` + `/admin-shell`.
+- Added `RoleResolver` (`lib/routes/role_resolver.dart`) and parameterized `RoleMiddleware(allowedRoles: ...)` guarding `/buyer/*` (`UserRole.buyer`) and `/seller/*` (`UserRole.seller`), denying `UserRole.unknown`.
+- Promoted shared UI shell chrome (`shell_bottom_nav.dart`, `shell_tab_views.dart`) and `ApiResponseModel.parsePaginatedList` to `core/`.
+- **Tests (`flutter test`):** Verified across `test/widget_test.dart`, `test/core/network/auth_interceptor_test.dart`, `test/features/auth/`, `test/features/buyer/home/buyer_home_test.dart`, and `test/features/seller/dashboard/seller_dashboard_test.dart`.

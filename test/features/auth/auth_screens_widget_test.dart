@@ -125,12 +125,13 @@ void main() {
           page: () => const CheckYourInboxScreen(),
         ),
         GetPage<void>(
-          name: AppRoutes.userShell,
-          page: () => const Scaffold(body: Center(child: Text('USER_SHELL'))),
+          name: AppRoutes.buyerHome,
+          page: () => const Scaffold(body: Center(child: Text('BUYER_HOME'))),
         ),
         GetPage<void>(
-          name: AppRoutes.adminShell,
-          page: () => const Scaffold(body: Center(child: Text('ADMIN_SHELL'))),
+          name: AppRoutes.sellerDashboard,
+          page: () =>
+              const Scaffold(body: Center(child: Text('SELLER_DASHBOARD'))),
         ),
       ];
 
@@ -211,11 +212,11 @@ void main() {
         email: 'carol@marketplace.demo',
         password: 'secret123',
       ),
-    ).thenAnswer((_) async => Success(sampleSession(role: UserRole.user)));
+    ).thenAnswer((_) async => Success(sampleSession(role: UserRole.buyer)));
 
     await tester.tap(find.widgetWithText(AppPrimaryButton, 'Log in'));
     await tester.pumpAndSettle();
-    expect(find.text('USER_SHELL'), findsOneWidget);
+    expect(find.text('BUYER_HOME'), findsOneWidget);
   });
 
   testWidgets('CreateAccountScreen validates fields and submits registration',
@@ -258,12 +259,12 @@ void main() {
         email: 'carol@marketplace.demo',
         password: 'Password123',
       ),
-    ).thenAnswer((_) async => Success(sampleSession(role: UserRole.user)));
+    ).thenAnswer((_) async => Success(sampleSession(role: UserRole.buyer)));
 
     await tester.enterText(find.byType(TextFormField).at(2), 'Password123');
     await tester.tap(find.widgetWithText(AppPrimaryButton, 'Create account'));
     await tester.pumpAndSettle();
-    expect(find.text('USER_SHELL'), findsOneWidget);
+    expect(find.text('BUYER_HOME'), findsOneWidget);
   });
 
   testWidgets('ForgotPasswordScreen navigates to CheckYourInboxScreen on 200',
