@@ -26,6 +26,10 @@ class _MockAuthRepository extends Mock implements AuthRepository {}
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  setUpAll(() {
+    registerFallbackValue(UserRole.buyer);
+  });
+
   late _MockAuthRepository repository;
 
   setUp(() {
@@ -78,11 +82,23 @@ void main() {
         password: '123',
       );
       expect(shortPwd.failureOrNull, isA<ValidationFailure>());
+
+      final missingAdminKey = await useCase(
+        name: 'Seller',
+        email: 'seller@b.com',
+        password: 'Password1',
+        role: UserRole.seller,
+        adminKey: '   ',
+      );
+      expect(missingAdminKey.failureOrNull, isA<ValidationFailure>());
+
       verifyNever(
         () => repository.register(
           name: any(named: 'name'),
           email: any(named: 'email'),
           password: any(named: 'password'),
+          role: any(named: 'role'),
+          adminKey: any(named: 'adminKey'),
         ),
       );
 
@@ -92,6 +108,8 @@ void main() {
           name: 'Carol Both',
           email: 'carol@marketplace.demo',
           password: 'Demo@12345',
+          role: UserRole.buyer,
+          adminKey: null,
         ),
       ).thenAnswer((_) async => Success(session));
 
@@ -101,6 +119,26 @@ void main() {
         password: 'Demo@12345',
       );
       expect(valid.dataOrNull, session);
+
+      final sellerSession = sampleSession(role: UserRole.seller);
+      when(
+        () => repository.register(
+          name: 'Store Owner',
+          email: 'owner@marketplace.demo',
+          password: 'Demo@12345',
+          role: UserRole.seller,
+          adminKey: 'test-key-123',
+        ),
+      ).thenAnswer((_) async => Success(sellerSession));
+
+      final validSeller = await useCase(
+        name: ' Store Owner ',
+        email: ' owner@marketplace.demo ',
+        password: 'Demo@12345',
+        role: UserRole.seller,
+        adminKey: ' test-key-123 ',
+      );
+      expect(validSeller.dataOrNull?.user.role, UserRole.seller);
     });
 
     test('ForgotPasswordUseCase & ResetPasswordUseCase validate and delegate',
@@ -299,7 +337,8 @@ void main() {
       expect(pushedRoute, AppRoutes.register);
     });
 
-    test('RegisterController routes to buyerHome on success and blocks unknown roles',
+    test(
+        'RegisterController routes buyer & seller to distinct homes and blocks unknown roles',
         () async {
       String? offAllRoute;
       final controller = RegisterController(
@@ -316,6 +355,8 @@ void main() {
           name: 'Carol Both',
           email: 'carol@marketplace.demo',
           password: 'Demo@12345',
+          role: UserRole.buyer,
+          adminKey: null,
         ),
       ).thenAnswer((_) async => Success(sampleSession(role: UserRole.buyer)));
 
@@ -323,12 +364,36 @@ void main() {
       expect(ok, isTrue);
       expect(offAllRoute, AppRoutes.buyerHome);
 
+      // Switching to seller validates admin key and routes to sellerDashboard
+      controller.selectRole(UserRole.seller);
+      expect(controller.validateAdminKey(''), isNotNull);
+      controller.adminKeyController.text = 'admin-key-123';
+      expect(controller.validateAdminKey('admin-key-123'), isNull);
+
       offAllRoute = null;
       when(
         () => repository.register(
           name: 'Carol Both',
           email: 'carol@marketplace.demo',
           password: 'Demo@12345',
+          role: UserRole.seller,
+          adminKey: 'admin-key-123',
+        ),
+      ).thenAnswer((_) async => Success(sampleSession(role: UserRole.seller)));
+
+      final sellerOk = await controller.submit();
+      expect(sellerOk, isTrue);
+      expect(offAllRoute, AppRoutes.sellerDashboard);
+
+      // Unknown role returned by server is denied
+      offAllRoute = null;
+      when(
+        () => repository.register(
+          name: 'Carol Both',
+          email: 'carol@marketplace.demo',
+          password: 'Demo@12345',
+          role: UserRole.seller,
+          adminKey: 'admin-key-123',
         ),
       ).thenAnswer((_) async => Success(sampleSession(role: UserRole.unknown)));
 

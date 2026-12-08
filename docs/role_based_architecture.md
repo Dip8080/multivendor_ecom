@@ -1,6 +1,6 @@
 # Role-Based Architecture — Bazaarly Mobile App
 
-**Last Updated:** 2026-12-07
+**Last Updated:** 2026-12-08
 
 ---
 
@@ -43,7 +43,9 @@ Shared pure UI primitives (`ShellBottomNavBar`, `ShellSectionPlaceholderView`, `
 
 ---
 
-## 4. Route & Access Matrix (`lib/routes/app_pages.dart`)
+- **Registration Role Contract:** `POST /auth/register` accepts `"user"` (Buyer) or `"admin"` + `adminKey` (Seller/Admin); `RegisterRequestModel` sends `role` (`"user"` or `"admin"`) and includes `adminKey` when registering as Seller. `CreateAccountScreen` provides an **Account type** selector (`Buyer` / `Seller`) and conditionally requires an **Admin registration key** input when `Seller` is selected (never hardcoded client-side).
+- **Separate Navigation Shells:** `BuyerHomeScreen` (`/buyer/home`) exposes 3 Buyer tabs (`Shop`, `Orders`, `Profile`) without any `Sell` tab, while `SellerDashboardScreen` (`/seller/dashboard`) exposes Seller/Admin tabs (`Dashboard`, `Users`, `Profile`).
+- **Route Groups (`lib/routes/app_pages.dart`):**
 
 | Route Group | Required Middleware | Buyer (`"user"`) | Seller (`"admin"`) | Unauthenticated / Unknown |
 | :--- | :--- | :--- | :--- | :--- |

@@ -1,6 +1,6 @@
 # Implementation Progress — Bazaarly Mobile App
 
-**Last Updated:** 2026-12-07
+**Last Updated:** 2026-12-08
 **Architecture:** Flutter + Dart + GetX (State, Bindings, Routing) + Dio + Clean Architecture (Feature-First)
 
 ---
@@ -100,4 +100,7 @@ Separated the earlier shared `lib/features/home/` module into independent Clean 
 - Removed obsolete `lib/features/home/` and `/user-shell` + `/admin-shell`.
 - Added `RoleResolver` (`lib/routes/role_resolver.dart`) and parameterized `RoleMiddleware(allowedRoles: ...)` guarding `/buyer/*` (`UserRole.buyer`) and `/seller/*` (`UserRole.seller`), denying `UserRole.unknown`.
 - Promoted shared UI shell chrome (`shell_bottom_nav.dart`, `shell_tab_views.dart`) and `ApiResponseModel.parsePaginatedList` to `core/`.
+- **Role-Based Registration & Separate Navigation:**
+  - `CreateAccountScreen` and `RegisterController` provide a `Buyer` (`role: "user"`) / `Seller` (`role: "admin"`) account selector with a conditional `Admin registration key` field (`adminKey` sent in `RegisterRequestModel` when Seller is chosen, never hardcoded).
+  - `BuyerHomeScreen` now displays strictly 3 Buyer tabs (`Shop`, `Orders`, `Profile`) without any `Sell` tab, keeping Buyer and Seller accounts and shells separated after both signup and login.
 - **Tests (`flutter test`):** Verified across `test/widget_test.dart`, `test/core/network/auth_interceptor_test.dart`, `test/features/auth/`, `test/features/buyer/home/buyer_home_test.dart`, and `test/features/seller/dashboard/seller_dashboard_test.dart`.

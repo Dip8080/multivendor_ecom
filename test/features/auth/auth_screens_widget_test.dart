@@ -78,6 +78,10 @@ void main() {
     GoogleFonts.config.allowRuntimeFetching = false;
   });
 
+  setUpAll(() {
+    registerFallbackValue(UserRole.buyer);
+  });
+
   setUp(() {
     authRepo = _MockAuthRepo();
   });
@@ -258,6 +262,8 @@ void main() {
         name: 'Carol Both',
         email: 'carol@marketplace.demo',
         password: 'Password123',
+        role: UserRole.buyer,
+        adminKey: null,
       ),
     ).thenAnswer((_) async => Success(sampleSession(role: UserRole.buyer)));
 
@@ -265,6 +271,66 @@ void main() {
     await tester.tap(find.widgetWithText(AppPrimaryButton, 'Create account'));
     await tester.pumpAndSettle();
     expect(find.text('BUYER_HOME'), findsOneWidget);
+  });
+
+  testWidgets(
+      'CreateAccountScreen supports Seller role toggle, admin key validation, and seller route on compact viewport',
+      (WidgetTester tester) async {
+    await tester.binding.setSurfaceSize(const Size(375, 667));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      _wrapAuthApp(
+        initialRoute: AppRoutes.register,
+        pages: buildTestPages(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('role_option_buyer')), findsOneWidget);
+    expect(find.byKey(const Key('role_option_seller')), findsOneWidget);
+    expect(find.byKey(const Key('admin_key_field')), findsNothing);
+
+    await tester.tap(find.byKey(const Key('role_option_seller')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('admin_key_field')), findsOneWidget);
+
+    await tester.enterText(find.byType(TextFormField).at(0), 'Store Owner');
+    await tester.enterText(
+      find.byType(TextFormField).at(1),
+      'owner@marketplace.demo',
+    );
+    await tester.enterText(find.byType(TextFormField).at(2), 'Password123');
+
+    await tester.ensureVisible(
+      find.widgetWithText(AppPrimaryButton, 'Create account'),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(AppPrimaryButton, 'Create account'));
+    await tester.pumpAndSettle();
+    expect(find.text('Admin registration key is required.'), findsOneWidget);
+
+    when(
+      () => authRepo.register(
+        name: 'Store Owner',
+        email: 'owner@marketplace.demo',
+        password: 'Password123',
+        role: UserRole.seller,
+        adminKey: 'test-admin-key',
+      ),
+    ).thenAnswer((_) async => Success(sampleSession(role: UserRole.seller)));
+
+    await tester.enterText(
+      find.byType(TextFormField).at(3),
+      'test-admin-key',
+    );
+    await tester.ensureVisible(
+      find.widgetWithText(AppPrimaryButton, 'Create account'),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(AppPrimaryButton, 'Create account'));
+    await tester.pumpAndSettle();
+    expect(find.text('SELLER_DASHBOARD'), findsOneWidget);
   });
 
   testWidgets('ForgotPasswordScreen navigates to CheckYourInboxScreen on 200',

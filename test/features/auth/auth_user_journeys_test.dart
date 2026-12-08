@@ -200,6 +200,10 @@ void main() {
         await tester.pumpAndSettle();
         expect(Get.currentRoute, AppRoutes.register);
 
+        await tester.ensureVisible(
+          find.text('Already have an account? Log in'),
+        );
+        await tester.pumpAndSettle();
         await tester.tap(find.text('Already have an account? Log in'));
         await tester.pumpAndSettle();
         expect(Get.currentRoute, AppRoutes.login);
@@ -213,6 +217,10 @@ void main() {
           'student@example.com',
         );
         await tester.enterText(find.byType(TextFormField).at(2), 'Example123');
+        await tester.ensureVisible(
+          find.widgetWithText(AppPrimaryButton, 'Create account'),
+        );
+        await tester.pumpAndSettle();
         await tester.tap(
           find.widgetWithText(AppPrimaryButton, 'Create account'),
         );
@@ -548,6 +556,165 @@ void main() {
 
         expect(Get.currentRoute, AppRoutes.login);
         expect(storage.cachedAccessToken, isNull);
+      },
+    );
+
+    testWidgets(
+      'Journey 8: Role-based registration routes Buyer to 3-tab BuyerHome and Seller to SellerDashboard',
+      (WidgetTester tester) async {
+        final storage = TestInMemoryTokenStorage();
+        String? capturedRole;
+        String? capturedAdminKey;
+
+        _registerTestCoreDependencies(
+          storage: storage,
+          onHttp: (options) async {
+            if (options.path == ApiEndpoints.authRegister) {
+              final body = options.data as Map<String, dynamic>;
+              capturedRole = body['role'] as String?;
+              capturedAdminKey = body['adminKey'] as String?;
+              if (capturedRole == 'admin') {
+                if (capturedAdminKey != 'valid-test-admin-key') {
+                  return _json(
+                    {
+                      'success': false,
+                      'statusCode': 403,
+                      'message': 'Invalid admin registration key',
+                    },
+                    statusCode: 403,
+                  );
+                }
+                return _json(
+                  sampleLoginEnvelope(
+                    role: 'admin',
+                    accessToken: _validJwt(),
+                    refreshToken: 'ref-seller-reg',
+                  ),
+                  statusCode: 201,
+                );
+              }
+              return _json(
+                sampleLoginEnvelope(
+                  role: 'user',
+                  accessToken: _validJwt(),
+                  refreshToken: 'ref-buyer-reg',
+                ),
+                statusCode: 201,
+              );
+            }
+            if (options.path == ApiEndpoints.authMe) {
+              return _json({
+                'success': true,
+                'statusCode': 200,
+                'message': 'Current user',
+                'data': sampleUserJson(role: capturedRole ?? 'user'),
+              });
+            }
+            if (options.path == ApiEndpoints.users) {
+              return _json({
+                'success': true,
+                'statusCode': 200,
+                'message': 'Users retrieved successfully',
+                'meta': {'page': 1, 'limit': 10, 'total': 18, 'totalPage': 2},
+                'data': [sampleUserJson(role: 'admin')],
+              });
+            }
+            if (options.path == ApiEndpoints.productsShop ||
+                options.path == ApiEndpoints.products) {
+              return _json({
+                'success': true,
+                'statusCode': 200,
+                'message': 'Products retrieved successfully',
+                'meta': {'page': 1, 'limit': 10, 'total': 0, 'totalPage': 0},
+                'data': <Map<String, dynamic>>[],
+              });
+            }
+            if (options.path == ApiEndpoints.authLogout) {
+              return _json({
+                'success': true,
+                'statusCode': 200,
+                'message': 'Logged out',
+              });
+            }
+            return _json({'success': false}, statusCode: 404);
+          },
+        );
+
+        await tester.pumpWidget(BazaarlyApp(tokenStorage: storage));
+        await tester.pumpAndSettle();
+
+        // Register as Seller first -> wrong key shows 403 banner -> valid key routes to SellerDashboard
+        await tester.tap(find.text('New to Bazaarly? Create an account'));
+        await tester.pumpAndSettle();
+        expect(Get.currentRoute, AppRoutes.register);
+
+        await tester.tap(find.byKey(const Key('role_option_seller')));
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextFormField).at(0), 'Store Owner');
+        await tester.enterText(
+          find.byType(TextFormField).at(1),
+          'seller.reg@marketplace.demo',
+        );
+        await tester.enterText(find.byType(TextFormField).at(2), 'Demo@12345');
+        await tester.enterText(find.byType(TextFormField).at(3), 'bad-key');
+        await tester.ensureVisible(
+          find.widgetWithText(AppPrimaryButton, 'Create account'),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(AppPrimaryButton, 'Create account'));
+        await tester.pumpAndSettle();
+
+        expect(Get.currentRoute, AppRoutes.register);
+        expect(find.text('Invalid admin registration key'), findsOneWidget);
+
+        await tester.enterText(
+          find.byType(TextFormField).at(3),
+          'valid-test-admin-key',
+        );
+        await tester.ensureVisible(
+          find.widgetWithText(AppPrimaryButton, 'Create account'),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(AppPrimaryButton, 'Create account'));
+        await tester.pumpAndSettle();
+
+        expect(capturedRole, 'admin');
+        expect(capturedAdminKey, 'valid-test-admin-key');
+        expect(Get.currentRoute, AppRoutes.sellerDashboard);
+        expect(storage.cachedUserRole, 'admin');
+        expect(find.text('Admin dashboard'), findsOneWidget);
+
+        // Logout Seller and register as Buyer -> routes to 3-tab BuyerHome (no Sell tab)
+        await tester.tap(find.text('Profile'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Log out'));
+        await tester.pumpAndSettle();
+        expect(Get.currentRoute, AppRoutes.login);
+
+        await tester.tap(find.text('New to Bazaarly? Create an account'));
+        await tester.pumpAndSettle();
+        expect(Get.currentRoute, AppRoutes.register);
+
+        await tester.enterText(find.byType(TextFormField).at(0), 'Buyer One');
+        await tester.enterText(
+          find.byType(TextFormField).at(1),
+          'buyer.reg@marketplace.demo',
+        );
+        await tester.enterText(find.byType(TextFormField).at(2), 'Demo@12345');
+        await tester.ensureVisible(
+          find.widgetWithText(AppPrimaryButton, 'Create account'),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(AppPrimaryButton, 'Create account'));
+        await tester.pumpAndSettle();
+
+        expect(capturedRole, 'user');
+        expect(Get.currentRoute, AppRoutes.buyerHome);
+        expect(storage.cachedUserRole, 'user');
+        expect(find.text('Shop'), findsOneWidget);
+        expect(find.text('Orders'), findsOneWidget);
+        expect(find.text('Profile'), findsOneWidget);
+        expect(find.text('Sell'), findsNothing);
       },
     );
   });

@@ -14,6 +14,8 @@ abstract class AuthRepository {
     required String name,
     required String email,
     required String password,
+    UserRole role = UserRole.buyer,
+    String? adminKey,
   });
 
   Future<Result<void>> forgotPassword({

@@ -1,6 +1,6 @@
 # Known Issues & Open Items — Bazaarly Mobile App
 
-**Last Updated:** 2026-12-07
+**Last Updated:** 2026-12-08
 
 ---
 
@@ -31,9 +31,9 @@
 1. **Buyer Routes Guarded by Auth + Role (`AppRoutes.buyerHome`):**
    - `BuyerHomeScreen` (`/buyer/home`) enforces `AuthMiddleware` + `RoleMiddleware(allowedRoles: {UserRole.buyer})` per the role-isolation rules (guest browsing is intentionally disabled on `/buyer/*`).
 2. **Backend Role Contract Constraint (`"user"` vs `"admin"`):**
-   - Postman API accepts only `"user"` and `"admin"` on `user.role`; `"seller"` is rejected by `POST /auth/register`. In this app, `UserRole.buyer` maps to `"user"` (`BuyerHomeScreen`), and `UserRole.seller` maps to `"admin"` (`SellerDashboardScreen` showing Figma `Admin dashboard` `36:920`).
+   - Postman API accepts only `"user"` and `"admin"` on `user.role`; `"seller"` is rejected by `POST /auth/register`, and `"admin"` registration requires the server `adminKey`. In this app, `UserRole.buyer` maps to `"user"` (`BuyerHomeScreen`, 3-tab Buyer nav: `Shop`, `Orders`, `Profile`), and `UserRole.seller` maps to `"admin"` (`SellerDashboardScreen` showing Figma `Admin dashboard` `36:920`, requiring user-entered `adminKey` on `CreateAccountScreen`).
 3. **Pending Sub-screens & Shell Tabs (Phases 3–7):**
-   - `/buyer/shop/search`, `/buyer/shop/product`, `My orders`, `Sell on Bazaarly`, `/seller/user-detail`, and full Profile edit routes currently show placeholder views (`ShellSectionPlaceholderView` or `FoundationRoutePlaceholder`) until their respective feature phases are implemented.
+   - `/buyer/shop/search`, `/buyer/shop/product`, Buyer `My orders`, Seller `Users` management, `/seller/user-detail`, and full Profile edit routes currently show placeholder views (`ShellSectionPlaceholderView` or `FoundationRoutePlaceholder`) until their respective feature phases are implemented.
    - The `Profile` tab inside `BuyerHomeScreen` and `SellerDashboardScreen` (`ShellProfileSummaryView`) provides signed-in user summary + functional `Log out` (`POST /auth/logout`).
 
 ---

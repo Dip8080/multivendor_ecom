@@ -91,6 +91,23 @@ void main() {
       );
 
       expect(
+        const RegisterRequestModel(
+          name: 'Store Owner',
+          email: 'owner@example.com',
+          password: 'Example123',
+          role: 'admin',
+          adminKey: 'test-admin-key',
+        ).toJson(),
+        {
+          'name': 'Store Owner',
+          'email': 'owner@example.com',
+          'password': 'Example123',
+          'role': 'admin',
+          'adminKey': 'test-admin-key',
+        },
+      );
+
+      expect(
         const ForgotPasswordRequestModel(email: 'no-account@example.com')
             .toJson(),
         {'email': 'no-account@example.com'},
@@ -337,6 +354,61 @@ void main() {
       );
       final failure = errResult.failureOrNull as ValidationFailure;
       expect(failure.fieldErrors['email'], 'Email already exists');
+    });
+
+    test('register seller (admin + adminKey) 201 saves admin role and 403 fails',
+        () async {
+      when(
+        () => dioClient.post(
+          ApiEndpoints.authRegister,
+          data: {
+            'name': 'Store Owner',
+            'email': 'owner@example.com',
+            'password': 'Example123',
+            'role': 'admin',
+            'adminKey': 'valid-test-key',
+          },
+        ),
+      ).thenAnswer(
+        (_) async => _okResponse(
+          ApiEndpoints.authRegister,
+          sampleLoginEnvelope(role: 'admin'),
+          statusCode: 201,
+        ),
+      );
+
+      final sellerResult = await repository.register(
+        name: 'Store Owner',
+        email: 'owner@example.com',
+        password: 'Example123',
+        role: UserRole.seller,
+        adminKey: 'valid-test-key',
+      );
+      expect(sellerResult.isSuccess, isTrue);
+      expect(sellerResult.dataOrNull?.user.role, UserRole.seller);
+      expect(tokenStorage.cachedUserRole, 'admin');
+
+      when(
+        () => dioClient.post(
+          ApiEndpoints.authRegister,
+          data: any(named: 'data'),
+        ),
+      ).thenThrow(
+        _badResponse(
+          ApiEndpoints.authRegister,
+          statusCode: 403,
+          message: 'Invalid admin registration key',
+        ),
+      );
+
+      final forbiddenResult = await repository.register(
+        name: 'Store Owner',
+        email: 'owner@example.com',
+        password: 'Example123',
+        role: UserRole.seller,
+        adminKey: 'wrong-key',
+      );
+      expect(forbiddenResult.failureOrNull, isA<ForbiddenFailure>());
     });
 
     test('forgotPassword 200 OK & resetPassword 400 failure', () async {

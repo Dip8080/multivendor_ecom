@@ -27,17 +27,17 @@
 - **Navigation Behavior:** Public entry screen; pushes `Forgot password` or `Create account`; replaces stack (`Get.offAllNamed`) on successful login.
 
 #### A2. Create account
-- **Figma Frame Reference:** `Create account` (`36:307`), `01 Register` (`5:178`)
-- **UI Components:** `Top bar` (`Back` → Log in), `Screen heading` ("Create an account"), `Form / Text input` ×3 (`Full name`, `Email address`, `Password` min 6 chars), `Button / primary` ("Create account"), text link ("Already have an account? Log in").
-- **User Interactions:** Fill name, email, password; tap "Create account"; tap back or "Already have an account? Log in".
+- **Figma Frame Reference:** `Create account` (`36:307`), `01 Register` (`5:178`) *(extended with role selector per architectural separation)*
+- **UI Components:** `Top bar` (`Back` → Log in), `Screen heading` ("Create an account", "Choose your account type to get started."), `Account type` selector (`Buyer` / `Seller`), `Form / Text input` ×3 (`Full name`, `Email address`, `Password` min 6 chars) plus conditional `Admin registration key` input when `Seller` is selected, `Button / primary` ("Create account"), text link ("Already have an account? Log in").
+- **User Interactions:** Select `Buyer` (`UserRole.buyer` → `"user"`) or `Seller` (`UserRole.seller` → `"admin"`); fill name, email, password (and `Admin registration key` when Seller is selected); tap "Create account"; tap back or "Already have an account? Log in".
 - **Required API Endpoints & Methods:** `POST /auth/register`
-- **Request Model:** `RegisterRequestModel` (`name`, `email`, `password`, `role: "user"`)
+- **Request Model:** `RegisterRequestModel` (`name`, `email`, `password`, `role: "user" | "admin"`, optional `adminKey`)
 - **Response Model:** `ApiResponseModel<AuthSessionModel>` (`user`, `accessToken`, `refreshToken`)
-- **Loading State:** *(Not in Figma)* Disable CTA and show spinner during submission.
-- **Success State:** Save returned tokens & `user`, route directly into User App (`Shop` tab) via `Get.offAllNamed`.
-- **Error State:** *(Not in Figma)* Client-side validation (name required, valid email, password ≥ 6 chars); server validation/duplicate-email error via `ApiErrorResponseModel`.
+- **Loading State:** *(Not in Figma)* Disable CTA, role selector, and inputs; show spinner during submission.
+- **Success State:** Save returned tokens, role, & `user`; route `UserRole.buyer` (`"user"`) to `/buyer/home` (`BuyerHomeScreen`, 3-tab Buyer nav) or `UserRole.seller` (`"admin"`) to `/seller/dashboard` (`SellerDashboardScreen`) via `Get.offAllNamed` (`RoleResolver.homeRouteFor`).
+- **Error State:** *(Not in Figma)* Client-side validation (name required, valid email, password ≥ 6 chars, non-empty `adminKey` when Seller selected); server `400`/`403` errors (`ApiErrorResponseModel`, e.g., duplicate email or invalid `adminKey`) and `INVALID_ROLE` denial.
 - **Empty State:** N/A (form screen).
-- **Navigation Behavior:** Back / "Already have an account?" returns to `Log in`; success replaces navigation stack to `UserShell`.
+- **Navigation Behavior:** Back / "Already have an account?" returns to `Log in`; success replaces navigation stack to the registered role's dedicated home route (`/buyer/home` or `/seller/dashboard`).
 
 #### A3. Forgot password
 - **Figma Frame Reference:** `Forgot password` (`36:344`), `01 Forgot Password` (`5:213`)
@@ -409,7 +409,7 @@
    - `GET /payments/success` and `GET /payments/cancel` (deep-link/redirect behavior for mobile Stripe return is not defined in Postman).
    - `Tasks*` mentioned in Figma `00 API Map + Handoff` (`5:144`) has no screens and no Postman requests.
    - Proposed PDF p.7–8 items (`GET /seller/orders`, strict seller role registration) are intentionally not implemented.
-4. **Admin Registration Key Exposure:** `POST /auth/register` with `role: "admin"` requires `adminKey` (not exposed in UI; Figma has no admin registration UI).
+4. **Admin Registration Key Exposure:** `POST /auth/register` with `role: "admin"` requires a server-side `adminKey` (now requested from the user via `CreateAccountScreen` when `Seller` is selected, without hardcoding any secret in the app; Figma has no admin registration UI).
 
 ### 2.6 Missing Design Specifications
 1. **No `Reset password` Screen:** `POST /auth/reset-password` exists in Postman, but Figma stops at `Check your inbox` (`36:370`) without a token/new-password entry screen (needed if email links deep-link into the app rather than a web page).

@@ -51,10 +51,24 @@ class AuthRepositoryImpl implements AuthRepository {
     required String name,
     required String email,
     required String password,
+    UserRole role = UserRole.buyer,
+    String? adminKey,
   }) async {
     return _guard(() async {
+      if (role == UserRole.unknown) {
+        throw const ForbiddenFailure(
+          message: 'Account role is missing or unrecognized. Access denied.',
+          errorCode: 'INVALID_ROLE',
+        );
+      }
       final session = await _remoteDataSource.register(
-        RegisterRequestModel(name: name, email: email, password: password),
+        RegisterRequestModel(
+          name: name,
+          email: email,
+          password: password,
+          role: role.apiValue,
+          adminKey: adminKey,
+        ),
       );
       final entity = session.toEntity();
       if (!entity.user.hasValidRole) {

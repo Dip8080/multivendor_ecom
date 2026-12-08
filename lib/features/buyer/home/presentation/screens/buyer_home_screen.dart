@@ -17,14 +17,13 @@ import '../widgets/shop_product_card.dart';
 import '../widgets/shop_search_trigger.dart';
 import '../widgets/shop_sort_sheet.dart';
 
-/// Authenticated Buyer Home screen (`Shop`, Figma `34:5`) with 4-tab Buyer navigation.
+/// Authenticated Buyer Home screen (`Shop`, Figma `34:5`) with 3-tab Buyer navigation.
 class BuyerHomeScreen extends GetView<BuyerHomeController> {
   const BuyerHomeScreen({super.key});
 
   static const List<ShellNavItemData> _tabs = [
     ShellNavItemData(label: 'Shop', iconPath: AppAssets.iconShop),
     ShellNavItemData(label: 'Orders', iconPath: AppAssets.iconOrders),
-    ShellNavItemData(label: 'Sell', iconPath: AppAssets.iconSell),
     ShellNavItemData(label: 'Profile', iconPath: AppAssets.iconProfile),
   ];
 
@@ -46,14 +45,7 @@ class BuyerHomeScreen extends GetView<BuyerHomeController> {
               title: 'My orders',
               description: 'Order tracking will be added in a future phase.',
               avatarInitial: avatarInitial,
-              onAvatarTap: () => controller.selectTab(3),
-            ),
-            ShellSectionPlaceholderView(
-              iconPath: AppAssets.iconSell,
-              title: 'Sell on Bazaarly',
-              description: 'Seller listings will be added in a future phase.',
-              avatarInitial: avatarInitial,
-              onAvatarTap: () => controller.selectTab(3),
+              onAvatarTap: () => controller.selectTab(2),
             ),
             ShellProfileSummaryView(
               avatarInitial: avatarInitial,
@@ -128,7 +120,7 @@ class _BuyerShopFeedView extends StatelessWidget {
                       const SizedBox(height: AppSpacing.s12),
                       AppBrandTopBar(
                         avatarInitial: controller.avatarInitial,
-                        onAvatarTap: () => controller.selectTab(3),
+                        onAvatarTap: () => controller.selectTab(2),
                       ),
                       const SizedBox(height: AppSpacing.s16),
                       const ShopHeroBanner(),

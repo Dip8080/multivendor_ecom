@@ -361,6 +361,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Price low–high'), findsOneWidget);
 
+      expect(find.text('Shop'), findsOneWidget);
+      expect(find.text('Orders'), findsOneWidget);
+      expect(find.text('Profile'), findsOneWidget);
+      expect(find.text('Sell'), findsNothing);
+
       await tester.tap(find.text('Profile'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Log out'));
