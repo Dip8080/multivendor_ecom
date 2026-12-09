@@ -7,11 +7,13 @@ import '../../domain/entities/user_entity.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../datasources/auth_local_data_source.dart';
 import '../datasources/auth_remote_data_source.dart';
+import '../models/requests/change_password_request_model.dart';
 import '../models/requests/forgot_password_request_model.dart';
 import '../models/requests/login_request_model.dart';
 import '../models/requests/refresh_token_request_model.dart';
 import '../models/requests/register_request_model.dart';
 import '../models/requests/reset_password_request_model.dart';
+import '../models/requests/update_profile_request_model.dart';
 
 /// Concrete [AuthRepository] coordinating remote API requests and secure token persistence.
 class AuthRepositoryImpl implements AuthRepository {
@@ -140,6 +142,42 @@ class AuthRepositoryImpl implements AuthRepository {
       }
       return Err(failure);
     }
+  }
+
+  @override
+  Future<Result<UserEntity>> updateProfileName({required String name}) {
+    return _guard(() async {
+      final user = await _remoteDataSource.updateProfileName(
+        UpdateProfileRequestModel(name: name),
+      );
+      final entity = user.toEntity();
+      if (!entity.hasValidRole) {
+        await _localDataSource.clearSession();
+        throw const ForbiddenFailure(
+          message: 'Account role is missing or unrecognized. Access denied.',
+          errorCode: 'INVALID_ROLE',
+        );
+      }
+      await _localDataSource.saveUser(user);
+      return entity;
+    });
+  }
+
+  @override
+  Future<Result<AuthTokens>> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) {
+    return _guard(() async {
+      final tokens = await _remoteDataSource.changePassword(
+        ChangePasswordRequestModel(
+          currentPassword: currentPassword,
+          newPassword: newPassword,
+        ),
+      );
+      await _localDataSource.saveTokens(tokens);
+      return tokens.toEntity();
+    });
   }
 
   @override
