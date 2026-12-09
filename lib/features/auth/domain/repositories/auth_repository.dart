@@ -33,6 +33,13 @@ abstract class AuthRepository {
 
   Future<Result<UserEntity>> getCurrentUser();
 
+  Future<Result<UserEntity>> updateProfileName({required String name});
+
+  Future<Result<AuthTokens>> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  });
+
   Future<Result<void>> logout();
 
   Future<bool> hasStoredSession();
